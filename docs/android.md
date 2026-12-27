@@ -80,7 +80,7 @@ cd android && gradle assembleStoreDebug
 | Flavor | Application id | Use |
 |---|---|---|
 | `store` | `dev.synapsecloud.synapse` | The published app, also ready for [Google Play](play-store.md) |
-| `full` | `dev.synapsecloud.synapse.full` | Place of the version that will run shell commands. It does the same as `store` today and is not published |
+| `full` | `dev.synapsecloud.synapse.full` | Place of the version that will run shell commands. It does the same as `store` today and is not published. The [Linux proof](linux-proof.md) says what is missing |
 
 ### Signing key
 
