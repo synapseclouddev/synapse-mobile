@@ -80,4 +80,6 @@
     <string name="reason_battery">the battery is low</string>
     <string name="reason_hot">the phone is hot</string>
     <string name="reason_hours">outside the working hours</string>
+    <string name="reason_linux">waiting for Synapse Linux</string>
+    <string name="reason_linux_failed">Synapse Linux could not download Debian, trying again</string>
 </resources>

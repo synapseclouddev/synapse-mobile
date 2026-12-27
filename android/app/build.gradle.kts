@@ -2,12 +2,6 @@ plugins {
     id("com.android.application")
 }
 
-val release = Regex("""(?m)^version = "((\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?)"""")
-    .find(rootDir.resolve("../Cargo.toml").readText())!!
-    .groupValues
-
-val candidate = release[5].toIntOrNull() ?: 99
-
 val keystore = providers.environmentVariable("ANDROID_KEYSTORE")
 
 android {
@@ -18,8 +12,8 @@ android {
         applicationId = "dev.synapsecloud.synapse"
         minSdk = 26
         targetSdk = 36
-        versionName = release[1]
-        versionCode = (release[2].toInt() * 1_000_000 + release[3].toInt() * 1_000 + release[4].toInt()) * 100 + candidate
+        versionName = rootProject.extra["release"] as String
+        versionCode = rootProject.extra["number"] as Int
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -32,7 +26,16 @@ android {
 
         create("full") {
             dimension = "edition"
-            applicationIdSuffix = ".full"
+        }
+    }
+
+    buildFeatures {
+        aidl = true
+    }
+
+    sourceSets {
+        named("full") {
+            aidl.directories.add("../aidl")
         }
     }
 
@@ -61,7 +64,6 @@ android {
 
     packaging {
         jniLibs.useLegacyPackaging = true
-        jniLibs.keepDebugSymbols += "**/libproot*.so"
     }
 
     lint {

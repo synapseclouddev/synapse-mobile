@@ -7,6 +7,8 @@ enum class Reason(val text: Int) {
     NO_WIFI(R.string.reason_wifi),
     SCREEN_ON(R.string.reason_screen),
     HOURS(R.string.reason_hours),
+    LINUX(R.string.reason_linux),
+    LINUX_FAILED(R.string.reason_linux_failed),
 }
 
 data class Device(

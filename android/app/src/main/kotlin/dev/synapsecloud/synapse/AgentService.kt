@@ -34,6 +34,7 @@ class AgentService : Service() {
     private lateinit var rules: Rules
 
     private var started = false
+    private var commands = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -75,25 +76,7 @@ class AgentService : Service() {
         if (!started) {
             started = true
             getSystemService(NotificationManager::class.java).cancel(ENDED)
-
-            val tasks = cacheDir.resolve("tasks")
-
-            if (!cleaned) {
-                cleaned = true
-                tasks.deleteRecursively()
-            }
-
-            Agent.start(
-                settings.server,
-                settings.token,
-                settings.name,
-                device(),
-                !sensors.read().charging,
-                settings.concurrency,
-                settings.memoryMb,
-                key().path,
-                tasks.resolve(System.nanoTime().toString()).path,
-            )
+            join(settings)
         }
 
         check(woken = true)
@@ -107,8 +90,11 @@ class AgentService : Service() {
         getSystemService(AlarmManager::class.java).cancel(alarm())
 
         if (started) {
+            started = false
             Agent.stop()
         }
+
+        Linux.disconnect()
 
         wakeLock.release()
         blocked = null
@@ -117,9 +103,39 @@ class AgentService : Service() {
         super.onDestroy()
     }
 
+    private fun join(settings: Settings) {
+        val tasks = cacheDir.resolve("tasks")
+
+        if (!cleaned) {
+            cleaned = true
+            tasks.deleteRecursively()
+        }
+
+        commands = Linux.trusted(this)
+
+        Agent.start(
+            settings.server,
+            settings.token,
+            settings.name,
+            device(),
+            !sensors.read().charging,
+            settings.concurrency,
+            settings.memoryMb,
+            key().path,
+            tasks.resolve(System.nanoTime().toString()).path,
+            if (commands) Linux.shell(this) else emptyArray(),
+        )
+    }
+
     private fun check(woken: Boolean = false) {
         if (!started) {
             return
+        }
+
+        if (commands != Linux.trusted(this)) {
+            Linux.disconnect()
+            join(Settings.load(this))
+            running = false
         }
 
         val status = Agent.read()
@@ -131,7 +147,7 @@ class AgentService : Service() {
         }
 
         val device = sensors.read()
-        val reason = rules.blocked(device, blocked)
+        val reason = rules.blocked(device, blocked) ?: if (commands) Linux.blocked(this) else null
 
         Agent.setOnBattery(!device.charging)
 
@@ -144,7 +160,7 @@ class AgentService : Service() {
         blocked = reason
         running = true
 
-        if (reason == null) {
+        if (reason == null || reason == Reason.LINUX) {
             wakeLock.acquire(WAKE_MS)
         } else {
             if (changed || woken) {

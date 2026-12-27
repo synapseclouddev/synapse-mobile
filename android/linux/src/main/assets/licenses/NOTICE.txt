@@ -1,0 +1,18 @@
+Commands run in PRoot, a separate program that this app starts. It is free software, and it comes with no warranty.
+
+PRoot 5.1.107.106, as changed by the Termux project
+Copyright (C) STMicroelectronics and the PRoot authors
+GNU General Public License, version 2 or any later version
+
+talloc 2.6.0, a library inside PRoot
+Copyright (C) Andrew Tridgell and the Samba authors
+GNU Lesser General Public License, version 3 or any later version
+
+Together they are under the GNU General Public License, version 3.
+
+The source of both, and the script that builds them, is in Synapse-Android-Linux-source.tar.gz, beside this app at
+https://github.com/synapseclouddev/synapse-mobile/releases
+
+Debian is not part of this app. The phone downloads it from the Debian images on the first start. Each of its packages has its licence in /usr/share/doc.
+
+The licences follow.

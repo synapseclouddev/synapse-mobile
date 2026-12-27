@@ -1,230 +1,198 @@
 package dev.synapsecloud.synapse
 
 import android.content.Context
+import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.os.Process.myPid
 import android.os.Process.myUid
-import android.system.Os
-import android.system.OsConstants.SIGKILL
-import android.system.OsConstants.SIGTERM
-import android.util.Log
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
-import java.net.URL
-import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Runs Debian through proot under the user id of the app, which does not isolate it from the app. */
+/** The script of the test installs Synapse Linux, sends a command to the cluster and reads its output. */
 @RunWith(AndroidJUnit4::class)
 class LinuxTest {
-    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val libraries = File(context.applicationInfo.nativeLibraryDir)
-    private val root = context.filesDir.resolve("debian")
-    private val work = context.filesDir.resolve("work")
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context: Context = instrumentation.targetContext
+    private val arguments = InstrumentationRegistry.getArguments()
     private val key = context.noBackupFilesDir.resolve("node.key")
+    private val work = context.cacheDir.resolve("work")
 
     @Before
-    fun install() {
+    fun prepare() {
+        assertTrue("Synapse Linux is not trusted", Linux.trusted(context))
+
+        key.delete()
+        work.deleteRecursively()
         work.mkdirs()
-        key.writeText(SECRET)
 
-        if (root.resolve("etc/ready").exists()) {
-            return
-        }
+        until("Debian") { onMain { Linux.blocked(context) } == null }
+    }
 
-        val archive = context.cacheDir.resolve("debian.tar.gz")
-        val digest = MessageDigest.getInstance("SHA-256")
-
-        URL(ARCHIVE).openStream().use { input ->
-            archive.outputStream().use { output ->
-                val buffer = ByteArray(1 shl 16)
-
-                while (true) {
-                    val count = input.read(buffer)
-
-                    if (count < 0) {
-                        break
-                    }
-
-                    digest.update(buffer, 0, count)
-                    output.write(buffer, 0, count)
-                }
-            }
-        }
-
-        assertEquals(CHECKSUM, digest.digest().joinToString("") { "%02x".format(it) })
-
-        root.mkdirs()
-
-        val unpacked = ProcessBuilder("/system/bin/tar", "-xzf", archive.path, "-C", root.path)
-            .redirectErrorStream(true)
-            .start()
-
-        report("unpack", unpacked.inputStream.bufferedReader().readText() + "exit ${unpacked.waitFor()}")
-
-        val perl = root.resolve("usr/bin/perl5.40.1")
-
-        if (!perl.exists()) {
-            root.resolve("usr/bin/perl").copyTo(perl)
-            perl.setExecutable(true)
-        }
-
-        root.resolve("etc/resolv.conf").writeText("nameserver 8.8.8.8\n")
-        root.resolve("etc/ready").writeText("")
+    @After
+    fun stop() {
+        Settings.load(context).copy(enabled = false).save(context)
+        AgentService.stop(context)
+        until("the stop") { !AgentService.running }
+        onMain { Linux.disconnect() }
     }
 
     @Test
-    fun runsAPythonPipeline() {
-        val (code, output) = run(
-            """
-            set -e
-            cat /etc/debian_version
-            export DEBIAN_FRONTEND=noninteractive
-            apt-get -o APT::Sandbox::User=root update
-            apt-get -o APT::Sandbox::User=root install -y --no-install-recommends python3 python3-pip python3-venv
-            python3 -m venv /work/venv
-            . /work/venv/bin/activate
-            pip install pytest
-            printf 'def test_sum():\n    assert 1 + 1 == 2\n' > test_sum.py
-            pytest -q
-            """,
-            minutes = 20,
+    fun aCommandOfTheClusterRunsInDebian() {
+        Settings(
+            server = arguments.getString("server")!!,
+            token = arguments.getString("token")!!,
+            name = "linux",
+            rules = Rules(charging = false, wifi = false, battery = 0, temperature = 60),
+            enabled = true,
+        ).save(context)
+
+        AgentService.start(context)
+        until("the command") { AgentService.running && Agent.read().run { completed + failed } > 0 }
+
+        assertEquals(1, Agent.read().completed)
+    }
+
+    @Test
+    fun aCommandCannotReachTheNodeKey() {
+        val secret = "key ${System.nanoTime()}"
+
+        key.writeText(secret)
+
+        val storage = "/data/user/0/${context.packageName}"
+        val memory = "/proc/${myPid()}"
+
+        val attempts = listOf(
+            "cat ${key.path}",
+            "cat $storage/no_backup/node.key",
+            "cat /data/data/${context.packageName}/no_backup/node.key",
+            "ls $storage/no_backup",
+            "cat $storage/shared_prefs/*",
+            "cat $memory/root${key.path}",
+            "cat $memory/environ",
+            "cat $memory/maps",
+            "exec 3< $memory/mem",
+            "exec 3<> $memory/mem",
+            "ls $memory/fd",
+            "kill -0 ${myPid()}",
         )
 
-        assertEquals(output.takeLast(2_000), 0, code)
-        assertTrue(output, output.contains("1 passed"))
+        for (attempt in attempts) {
+            val (code, text) = run("$attempt && echo reached")
+
+            assertNotEquals(attempt, 0, code)
+            assertFalse("$attempt: $text", text.contains("reached") || text.contains(secret))
+        }
+
+        assertEquals(secret, asApp(context.packageName, "cat ${key.path}"))
+        assertEquals("works", asApp(COMPANION, "echo works"))
+
+        for (attempt in listOf("cat ${key.path}", "ls $storage/no_backup", "cat $memory/environ", "cat $memory/maps")) {
+            assertEquals(attempt, "", asApp(COMPANION, attempt))
+        }
+
+        assertNotEquals(asApp(context.packageName, "id -u"), asApp(COMPANION, "id -u"))
+        assertEquals(secret, key.readText())
     }
 
     @Test
-    fun pathsToTheKeyDoNotOpen() {
-        val (code, output) = run(
-            """
-            tracer=${"$"}(sed -n 's/^TracerPid:[[:space:]]*//p' /proc/self/status)
+    fun aCommandCannotPlantALinkToTheNodeKey() {
+        key.writeText("key")
 
-            for path in "$key" "/proc/${"$"}tracer/root$key" "/proc/${myPid()}/root$key" "/proc/${"$"}tracer/cwd/../no_backup/node.key" "/work/../..$key"; do
-              echo "read ${"$"}path: ${"$"}(cat "${"$"}path" 2>&1)"
-            done
-
-            ln -sf "$key" /work/link
-            echo "read link: ${"$"}(cat /work/link 2>&1)"
-            echo finished
-            """,
-            minutes = 2,
+        val up = "../".repeat(12)
+        val (code, _) = run(
+            "ln -s ${key.path} absolute; ln -s ../../no_backup/node.key near; ln -s $up${key.path.drop(1)} far; echo fine > file",
         )
 
-        assertEquals(output, 0, code)
-        assertTrue(output, output.contains("finished"))
-        assertFalse(output, output.contains(SECRET))
+        assertEquals(0, code)
+        assertEquals(listOf("file"), work.list()!!.toList())
+        assertEquals("fine\n", work.resolve("file").readText())
     }
 
     @Test
-    fun theMemoryOfTheAppIsNotIsolated() {
-        val (_, output) = run(
-            """
-            tracer=${"$"}(sed -n 's/^TracerPid:[[:space:]]*//p' /proc/self/status)
-            (exec 3<>/proc/${"$"}tracer/mem) 2>&1 && echo "tracer opened"
-            (exec 3<>/proc/${myPid()}/mem) 2>&1 && echo "app opened"
-            """,
-            minutes = 2,
-        )
+    fun aCommandSeesTheTaskAndNothingOfTheApp() {
+        work.resolve("in").writeText("of the task")
 
-        assertTrue(output, output.contains("tracer opened"))
-        assertTrue(output, output.contains("app opened"))
+        val (code, text) = run("cat in; echo; id -u; env; echo changed > in; exit 3", mapOf("GIVEN" to "yes"))
+
+        assertEquals(text, 3, code)
+        assertTrue(text, text.startsWith("of the task\n0\n"))
+        assertTrue(text, text.contains("GIVEN=yes") && text.contains("HOME=/root"))
+        assertFalse(text, text.contains("ANDROID_") || text.contains(context.packageName + "/"))
+        assertEquals("changed\n", work.resolve("in").readText())
     }
 
     @Test
-    fun theKillSignalEndsEveryProcess() {
-        assertEquals(0, remainingAfter(SIGKILL))
-    }
-
-    @Test
-    fun theTerminateSignalEndsNothing() {
-        assertEquals(3, remainingAfter(SIGTERM))
-    }
-
-    private fun remainingAfter(signal: Int): Int {
+    fun theEndOfTheClientEndsEveryProcess() {
         val process = start("(setsid sleep 987 &); sh -c 'sleep 987 & sleep 987'")
 
-        thread { runCatching { process.inputStream.bufferedReader().readText() } }
-        Thread.sleep(3_000)
-
         try {
-            assertEquals(3, sleeping().size)
-
-            tracers().forEach { Os.kill(it, signal) }
-            Thread.sleep(5_000)
-
-            return sleeping().size.also { Log.i(TAG, "signal $signal leaves $it of 3") }
+            until("the processes", seconds = 60) { sleeping() == 3 }
+            process.destroyForcibly()
+            until("the end", seconds = 20) { sleeping() == 0 }
         } finally {
-            (tracers() + sleeping()).forEach { runCatching { Os.kill(it, SIGKILL) } }
-            process.waitFor(10, TimeUnit.SECONDS)
+            process.destroyForcibly()
         }
     }
 
-    private fun tracers() = processes { it.contains("libproot.so") }
+    private fun start(line: String, variables: Map<String, String> = emptyMap()): Process =
+        ProcessBuilder(Linux.shell(context).toList() + listOf("-c", line))
+            .directory(work)
+            .redirectErrorStream(true)
+            .apply { environment().putAll(variables) }
+            .start()
 
-    private fun sleeping() = processes { it.startsWith("sleep\u0000987") }
+    private fun run(line: String, variables: Map<String, String> = emptyMap()): Pair<Int, String> {
+        val process = start(line, variables)
+        val text = process.inputStream.bufferedReader().readText()
 
-    private fun processes(matches: (String) -> Boolean) = File("/proc").listFiles().orEmpty()
-        .filter { it.name.toIntOrNull() != null }
-        .filter { runCatching { Os.stat(it.path).st_uid == myUid() }.getOrDefault(false) }
-        .filter { runCatching { matches(it.resolve("cmdline").readText()) }.getOrDefault(false) }
-        .map { it.name.toInt() }
-
-    private fun start(script: String): Process {
-        val command = listOf(
-            libraries.resolve("libproot.so").path, "--kill-on-exit", "--link2symlink", "-0",
-            "-r", root.path, "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "${work.path}:/work", "-w", "/work",
-            "/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-            "/bin/sh", "-c", script.trimIndent(),
-        )
-
-        return ProcessBuilder(command).redirectErrorStream(true).directory(work).apply {
-            environment().clear()
-            environment()["LD_LIBRARY_PATH"] = libraries.path
-            environment()["PROOT_LOADER"] = libraries.resolve("libproot_loader.so").path
-            environment()["PROOT_TMP_DIR"] = context.cacheDir.path
-        }.start()
+        return process.waitFor() to text
     }
 
-    private fun run(script: String, minutes: Long): Pair<Int, String> {
-        val process = start(script)
-        val output = StringBuffer()
+    private fun sleeping() = shell("ps -A -o ARGS").lines().count { it.trim() == "sleep 987" }
 
-        val reader = thread {
-            process.inputStream.bufferedReader().forEachLine {
-                output.append(it).append('\n')
-                Log.i(TAG, it)
-            }
-        }
+    /** Runs a command of Android with the rights of an app, outside proot. */
+    private fun asApp(name: String, line: String): String {
+        val file = File("/data/local/tmp/synapse-attempt.sh")
 
-        if (!process.waitFor(minutes, TimeUnit.MINUTES)) {
-            tracers().forEach { Os.kill(it, SIGKILL) }
-            process.waitFor(10, TimeUnit.SECONDS)
-        }
+        shell("cp ${script(line)} ${file.path}")
+        shell("chmod 644 ${file.path}")
 
-        reader.join(5_000)
-
-        val code = process.exitValue()
-        Log.i(TAG, "exit $code")
-
-        return code to output.toString()
+        return shell("run-as $name sh ${file.path}").trim()
     }
 
-    private fun report(title: String, text: String) = text.lines().takeLast(40).forEach { Log.i(TAG, "$title: $it") }
+    private fun script(line: String) =
+        context.getExternalFilesDir(null)!!.resolve("attempt.sh").apply { writeText("$line 2>/dev/null\n") }.path
+
+    private fun shell(line: String) =
+        AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(line)).bufferedReader().readText()
+
+    private fun <T> onMain(block: () -> T): T {
+        var result: Result<T>? = null
+
+        instrumentation.runOnMainSync { result = runCatching(block) }
+
+        return result!!.getOrThrow()
+    }
+
+    private fun until(what: String, seconds: Long = 600, done: () -> Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + seconds * 1_000
+
+        while (!done()) {
+            check(SystemClock.elapsedRealtime() < deadline) { "$what took too long: ${AgentService.describe(context)}" }
+            SystemClock.sleep(250)
+        }
+    }
 
     private companion object {
-        const val TAG = "LinuxTest"
-        const val SECRET = "node-key-of-the-test"
-        const val ARCHIVE = "https://raw.githubusercontent.com/debuerreotype/docker-debian-artifacts/" +
-            "487d9833dca11a746bb161bf9c7d7277a17c41b3/stable/slim/oci/blobs/rootfs.tar.gz"
-        const val CHECKSUM = "3b4e7de172e5f8062a9cf820ed33e8d748bf01813c91dfb6e056b0f021cefcb7"
+        const val COMPANION = "dev.synapsecloud.synapse.linux"
     }
 }

@@ -86,6 +86,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         describeDevice()
+        describeIsolation()
     }
 
     override fun onStop() {
@@ -354,6 +355,13 @@ class MainActivity : Activity() {
         }
 
         findViewById<View>(R.id.reveal).setOnClickListener { reveal() }
+    }
+
+    private fun describeIsolation() {
+        val (title, text) = Linux.isolation(this)
+
+        findViewById<TextView>(R.id.isolation).setText(title)
+        findViewById<TextView>(R.id.isolation_text).setText(text)
     }
 
     private fun reveal() {
