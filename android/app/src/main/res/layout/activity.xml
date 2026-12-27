@@ -3,12 +3,13 @@
     android:id="@+id/activity"
     style="@style/Screen">
 
-    <LinearLayout
-        style="@style/Content">
+    <LinearLayout style="@style/Content">
 
         <LinearLayout
             style="@style/Row"
-            android:minHeight="72dp">
+            android:minHeight="72dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
 
             <TextView
                 style="@style/Title"
@@ -57,8 +58,7 @@
                 android:divider="@drawable/line"
                 android:showDividers="middle">
 
-                <LinearLayout
-                    style="@style/Count">
+                <LinearLayout style="@style/Count">
 
                     <TextView
                         android:id="@+id/running"
@@ -70,8 +70,7 @@
                         android:text="@string/running" />
                 </LinearLayout>
 
-                <LinearLayout
-                    style="@style/Count">
+                <LinearLayout style="@style/Count">
 
                     <TextView
                         android:id="@+id/completed"
@@ -83,8 +82,7 @@
                         android:text="@string/completed" />
                 </LinearLayout>
 
-                <LinearLayout
-                    style="@style/Count">
+                <LinearLayout style="@style/Count">
 
                     <TextView
                         android:id="@+id/failed"
@@ -115,8 +113,7 @@
             android:paddingBottom="4dp"
             android:showDividers="middle">
 
-            <LinearLayout
-                style="@style/Row">
+            <LinearLayout style="@style/Row">
 
                 <TextView
                     style="@style/Unit"
@@ -127,8 +124,7 @@
                     style="@style/Value" />
             </LinearLayout>
 
-            <LinearLayout
-                style="@style/Row">
+            <LinearLayout style="@style/Row">
 
                 <TextView
                     style="@style/Unit"
@@ -139,8 +135,7 @@
                     style="@style/Value" />
             </LinearLayout>
 
-            <LinearLayout
-                style="@style/Row">
+            <LinearLayout style="@style/Row">
 
                 <TextView
                     style="@style/Unit"
@@ -164,8 +159,7 @@
                 android:src="@drawable/shield"
                 android:tint="@color/accent" />
 
-            <LinearLayout
-                style="@style/Half">
+            <LinearLayout style="@style/Half">
 
                 <TextView
                     style="@style/Heading"

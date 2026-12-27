@@ -4,12 +4,13 @@
     style="@style/Screen"
     android:visibility="gone">
 
-    <LinearLayout
-        style="@style/Content">
+    <LinearLayout style="@style/Content">
 
         <LinearLayout
             style="@style/Row"
-            android:minHeight="72dp">
+            android:minHeight="72dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
 
             <TextView
                 style="@style/Title"
@@ -19,6 +20,13 @@
                 android:id="@+id/limits_badge"
                 style="@style/Badge" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/limits_locked"
+            style="@style/Notice"
+            android:layout_marginTop="0dp"
+            android:layout_marginBottom="16dp"
+            android:text="@string/limits_locked" />
 
         <LinearLayout
             style="@style/Card"
@@ -34,16 +42,14 @@
                 android:divider="@drawable/gap"
                 android:showDividers="middle">
 
-                <LinearLayout
-                    style="@style/Half">
+                <LinearLayout style="@style/Half">
 
                     <TextView
                         style="@style/Label"
                         android:labelFor="@id/concurrency"
                         android:text="@string/concurrency" />
 
-                    <LinearLayout
-                        style="@style/Box">
+                    <LinearLayout style="@style/Box">
 
                         <EditText
                             android:id="@+id/concurrency"
@@ -52,16 +58,14 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout
-                    style="@style/Half">
+                <LinearLayout style="@style/Half">
 
                     <TextView
                         style="@style/Label"
                         android:labelFor="@id/memory"
                         android:text="@string/memory" />
 
-                    <LinearLayout
-                        style="@style/Box">
+                    <LinearLayout style="@style/Box">
 
                         <EditText
                             android:id="@+id/memory"
@@ -78,32 +82,37 @@
 
         <LinearLayout
             style="@style/Card"
-            android:divider="@drawable/line"
-            android:paddingBottom="4dp"
-            android:showDividers="middle">
+            android:paddingBottom="4dp">
 
             <TextView
                 style="@style/Heading"
                 android:text="@string/rules" />
 
-            <Switch
-                android:id="@+id/charging"
-                style="@style/Rule"
-                android:text="@string/charging" />
+            <LinearLayout
+                style="@style/Fill"
+                android:layout_marginTop="4dp"
+                android:divider="@drawable/line"
+                android:orientation="vertical"
+                android:showDividers="middle">
 
-            <Switch
-                android:id="@+id/wifi"
-                style="@style/Rule"
-                android:text="@string/wifi" />
+                <Switch
+                    android:id="@+id/charging"
+                    style="@style/Rule"
+                    android:text="@string/charging" />
 
-            <Switch
-                android:id="@+id/screen_off"
-                style="@style/Rule"
-                android:text="@string/screen_off" />
+                <Switch
+                    android:id="@+id/wifi"
+                    style="@style/Rule"
+                    android:text="@string/wifi" />
+
+                <Switch
+                    android:id="@+id/screen_off"
+                    style="@style/Rule"
+                    android:text="@string/screen_off" />
+            </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout
-            style="@style/Card">
+        <LinearLayout style="@style/Card">
 
             <TextView
                 style="@style/Heading"
@@ -115,16 +124,14 @@
                 android:divider="@drawable/gap"
                 android:showDividers="middle">
 
-                <LinearLayout
-                    style="@style/Half">
+                <LinearLayout style="@style/Half">
 
                     <TextView
                         style="@style/Label"
                         android:labelFor="@id/battery"
                         android:text="@string/battery" />
 
-                    <LinearLayout
-                        style="@style/Box">
+                    <LinearLayout style="@style/Box">
 
                         <EditText
                             android:id="@+id/battery"
@@ -137,16 +144,14 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout
-                    style="@style/Half">
+                <LinearLayout style="@style/Half">
 
                     <TextView
                         style="@style/Label"
                         android:labelFor="@id/temperature"
                         android:text="@string/temperature" />
 
-                    <LinearLayout
-                        style="@style/Box">
+                    <LinearLayout style="@style/Box">
 
                         <EditText
                             android:id="@+id/temperature"
@@ -161,8 +166,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout
-            style="@style/Card">
+        <LinearLayout style="@style/Card">
 
             <TextView
                 style="@style/Heading"
@@ -174,8 +178,7 @@
                 android:divider="@drawable/gap"
                 android:showDividers="middle">
 
-                <LinearLayout
-                    style="@style/Half">
+                <LinearLayout style="@style/Half">
 
                     <TextView
                         style="@style/Label"
@@ -187,8 +190,7 @@
                         style="@style/Choice" />
                 </LinearLayout>
 
-                <LinearLayout
-                    style="@style/Half">
+                <LinearLayout style="@style/Half">
 
                     <TextView
                         style="@style/Label"
@@ -206,10 +208,5 @@
                 android:layout_marginTop="12dp"
                 android:text="@string/all_day" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/limits_locked"
-            style="@style/Notice"
-            android:text="@string/limits_locked" />
     </LinearLayout>
 </ScrollView>

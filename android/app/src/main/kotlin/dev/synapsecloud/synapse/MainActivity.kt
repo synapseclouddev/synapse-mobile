@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,6 +22,7 @@ import android.text.TextWatcher
 import android.text.method.PasswordTransformationMethod
 import android.text.style.ImageSpan
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -254,7 +256,7 @@ class MainActivity : Activity() {
             else -> R.color.secondary
         }
 
-        for (id in listOf(R.id.activity_badge, R.id.connection_badge, R.id.limits_badge)) {
+        for (id in BADGES) {
             val badge = findViewById<TextView>(id)
 
             badge.setText(worker.phase.badge)
@@ -370,6 +372,10 @@ class MainActivity : Activity() {
 
                 root.setPadding(edges.left, edges.top, edges.right, edges.bottom)
                 findViewById<View>(R.id.navigation).visibility = if (typing) View.GONE else View.VISIBLE
+
+                if (typing) {
+                    root.post { reachFocusedField() }
+                }
             } else {
                 root.setPadding(
                     insets.systemWindowInsetLeft,
@@ -383,11 +389,28 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun reachFocusedField() {
+        val focused = currentFocus as? EditText ?: return
+        val margin = (MARGIN_DP * resources.displayMetrics.density).toInt()
+
+        focused.requestRectangleOnScreen(Rect(0, 0, focused.width, focused.height + margin))
+    }
+
     private fun stackWhenNarrow() {
         val screen = resources.configuration
 
         if (screen.screenWidthDp / screen.fontScale >= ROOMY_DP) {
             return
+        }
+
+        for (id in BADGES) {
+            val badge = findViewById<View>(id)
+            val header = badge.parent as LinearLayout
+
+            header.orientation = LinearLayout.VERTICAL
+            header.gravity = Gravity.START
+            header.getChildAt(0).layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+            badge.layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
         }
 
         for (id in listOf(R.id.counts, R.id.resources, R.id.protection, R.id.schedule)) {
@@ -417,6 +440,9 @@ class MainActivity : Activity() {
         (value(id).toIntOrNull() ?: otherwise).coerceIn(allowed)
 
     private companion object {
+        const val MARGIN_DP = 16
         const val ROOMY_DP = 300
+
+        val BADGES = listOf(R.id.activity_badge, R.id.connection_badge, R.id.limits_badge)
     }
 }

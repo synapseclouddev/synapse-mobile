@@ -4,12 +4,13 @@
     style="@style/Screen"
     android:visibility="gone">
 
-    <LinearLayout
-        style="@style/Content">
+    <LinearLayout style="@style/Content">
 
         <LinearLayout
             style="@style/Row"
-            android:minHeight="72dp">
+            android:minHeight="72dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
 
             <TextView
                 style="@style/Title"
@@ -33,8 +34,7 @@
                 android:labelFor="@id/server"
                 android:text="@string/server" />
 
-            <LinearLayout
-                style="@style/Box">
+            <LinearLayout style="@style/Box">
 
                 <EditText
                     android:id="@+id/server"
@@ -52,8 +52,7 @@
                 android:labelFor="@id/token"
                 android:text="@string/token" />
 
-            <LinearLayout
-                style="@style/Box">
+            <LinearLayout style="@style/Box">
 
                 <EditText
                     android:id="@+id/token"
@@ -75,8 +74,7 @@
                 style="@style/Problem" />
         </LinearLayout>
 
-        <LinearLayout
-            style="@style/Card">
+        <LinearLayout style="@style/Card">
 
             <TextView
                 style="@style/Heading"
@@ -87,8 +85,7 @@
                 android:labelFor="@id/name"
                 android:text="@string/name" />
 
-            <LinearLayout
-                style="@style/Box">
+            <LinearLayout style="@style/Box">
 
                 <EditText
                     android:id="@+id/name"
