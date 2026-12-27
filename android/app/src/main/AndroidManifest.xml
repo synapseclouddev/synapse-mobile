@@ -26,6 +26,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name="dev.synapsecloud.synapse.notices.LicensesActivity"
+            android:label="@string/licenses" />
+
         <service
             android:name=".AgentService"
             android:exported="false"

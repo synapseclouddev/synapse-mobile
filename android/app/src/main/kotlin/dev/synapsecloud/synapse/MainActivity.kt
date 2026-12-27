@@ -38,6 +38,7 @@ import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
+import dev.synapsecloud.synapse.notices.LicensesActivity
 
 class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
@@ -60,6 +61,9 @@ class MainActivity : Activity() {
         show(Settings.load(this))
 
         findViewById<Button>(R.id.toggle).setOnClickListener { toggle() }
+        findViewById<Button>(R.id.licenses).setOnClickListener {
+            startActivity(Intent(this, LicensesActivity::class.java))
+        }
 
         val tabs = findViewById<RadioGroup>(R.id.tabs)
 

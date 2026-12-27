@@ -10,5 +10,5 @@
     <string name="state_ready">Ready to run commands.</string>
     <string name="trust">Let only people you trust send work</string>
     <string name="trust_text">Commands use the network of this phone, its processor and its storage. They cannot read the node key, the join token, your files or other apps. Android keeps those apart.</string>
-    <string name="licenses">Licenses</string>
+    <string name="licenses">Open-source licences</string>
 </resources>

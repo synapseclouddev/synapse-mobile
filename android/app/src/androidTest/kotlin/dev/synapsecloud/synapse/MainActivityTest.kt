@@ -7,13 +7,16 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.text.InputType
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.ListView
 import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.synapsecloud.synapse.notices.LicensesActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -140,6 +143,17 @@ class MainActivityTest {
     fun numbersUseANumericKeyboard() = onScreen {
         for (id in listOf(R.id.concurrency, R.id.memory, R.id.battery, R.id.temperature)) {
             assertEquals(InputType.TYPE_CLASS_NUMBER, view<EditText>(id).inputType)
+        }
+    }
+
+    @Test
+    fun showsTheOpenSourceLicences() {
+        ActivityScenario.launch(LicensesActivity::class.java).use { licences ->
+            licences.onActivity { activity ->
+                val content = activity.findViewById<ViewGroup>(android.R.id.content)
+
+                assertTrue((content.getChildAt(0) as ListView).adapter.count > 10)
+            }
         }
     }
 

@@ -60,7 +60,7 @@ Debian runs through [proot](https://github.com/termux/proot), a separate program
 | Both together, as shipped | GPL-3.0 |
 | Synapse Mobile | Apache-2.0 |
 
-The texts are in Synapse Linux, under **Licenses**. `Synapse-Android-Linux-source.tar.gz`, on the same release page, has the source of both and the script that builds them. Keep it beside the APK if you pass the APK on.
+The texts are in Synapse Linux, under **Open-source licences**. `Synapse-Android-Linux-source.tar.gz`, on the same release page, has the source of both and the script that builds them. Keep it beside the APK if you pass the APK on.
 
 `android/build-proot.sh` builds them from source at fixed versions and checksums. Debian is not in the APK: each phone downloads it from the [images of Debian](https://github.com/debuerreotype/docker-debian-artifacts).
 
