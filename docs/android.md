@@ -1,12 +1,12 @@
 # Android agent
 
-An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under rules about battery, temperature and network that the owner of the phone sets. It works on 64-bit ARM phones and x86_64 emulators.
+An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under rules about battery, temperature and network that the owner of the phone sets. It works on 64-bit ARM phones and x86_64 emulators. To run shell commands too, add the companion app [Synapse Linux](linux.md).
 
 ## Installing
 
 The app is not in a store. Download `Synapse-Android.apk` from the [releases](https://github.com/synapseclouddev/synapse-mobile/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
 
-To update, uninstall the old version first. Each release is signed with a temporary [key](#signing-key), and Android refuses to install a new version over one with another key. The phone gets a new node key and you have to enter the settings again.
+To update, uninstall the old version first. Each release is signed with a temporary [key](#signing-key), and Android refuses to install a new version over one with another key. If you have Synapse Linux, uninstall it too and install both files of the new release. The phone gets a new node key and you have to enter the settings again.
 
 ## Joining
 
@@ -64,7 +64,7 @@ The app gives the agent the Android id of the phone, which Android makes for thi
 
 ## Differences from the agent on a computer
 
-- It never runs shell commands or containers.
+- It runs no containers. It runs shell commands only through [Synapse Linux](linux.md).
 - It shares 512 MB by default, not the whole memory. A cluster that has only phones refuses a larger task when it is submitted, so lower `--memory-mb` in `synapse submit`.
 - Wasmtime runs with explicit bounds checks instead of signal handlers, which share the process with the Android runtime. Tasks are somewhat slower.
 - The node key and the settings are in the private storage of the app and are left out of backups.
@@ -72,26 +72,29 @@ The app gives the agent the Android id of the phone, which Android makes for thi
 
 ## Building
 
-The APK is built by the **Android** workflow. On a pull request the workflow builds it, runs the tests, joins a real server from an emulator and keeps the APK as an artifact of the run. Dispatched with a release version, it does the same from the release tag and attaches `Synapse-Android.apk` and `Synapse-Android-Play.aab` to that release. The server of that test comes from the tag of `synapse` that `Cargo.toml` names.
+The APK is built by the **Android** workflow. On a pull request the workflow builds it, runs the tests, joins a real server from an emulator and keeps the APK as an artifact of the run. Dispatched with a release version, it does the same from the release tag and attaches the files of both apps to that release. The server of that test comes from the tag of `synapse` that `Cargo.toml` names.
 
 To build on your own machine you need the Android SDK, NDK r27 or newer, JDK 17 or newer and Gradle 9.9:
 
 ```bash
 export ANDROID_NDK_HOME=/path/to/ndk
 android/build-native.sh
-cd android && gradle assembleStoreDebug
+android/build-proot.sh
+cd android && gradle :app:assembleFullDebug :linux:assembleDebug
 ```
 
 ### Flavors
 
 | Flavor | Application id | Use |
 |---|---|---|
-| `store` | `dev.synapsecloud.synapse` | The published app, also ready for [Google Play](play-store.md) |
-| `full` | `dev.synapsecloud.synapse.full` | Place of the version that will run shell commands. It does the same as `store` today and is not published. The [Linux proof](linux-proof.md) says what is missing |
+| `full` | `dev.synapsecloud.synapse` | `Synapse-Android.apk`. It can connect to [Synapse Linux](linux.md) |
+| `store` | `dev.synapsecloud.synapse` | The bundle for [Google Play](play-store.md). It runs only WebAssembly |
+
+`android/linux` is the companion, `dev.synapsecloud.synapse.linux`. It is never for Google Play.
 
 ### Signing key
 
-Create a key once and keep it safe. Whoever has it can sign updates of the app.
+Create a key once and keep it safe. Whoever has it can sign updates of the app, and an app that Synapse Linux obeys.
 
 ```bash
 keytool -genkeypair -keystore synapse.keystore -alias synapse -keyalg RSA -keysize 4096 -validity 10000
