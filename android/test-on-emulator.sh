@@ -8,7 +8,7 @@ synapse="$source/target/debug/synapse"
 
 HOME="$work" "$synapse" server --bind 127.0.0.1:7878 > "$work/server.log" 2>&1 &
 server=$!
-trap 'kill "$server" ${revoker:-} 2>/dev/null || true; cat "$work/server.log"; adb logcat -d -t 300 "*:W" || true' EXIT
+trap 'kill "$server" ${revoker:-} 2>/dev/null || true; cat "$work/server.log"; grep -rhA8 "<failure" "$root/android/app/build/outputs/androidTest-results" || true; adb logcat -d -t 300 "*:W" || true' EXIT
 
 export SYNAPSE_SERVER=http://127.0.0.1:7878
 curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$SYNAPSE_SERVER/"
