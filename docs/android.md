@@ -11,26 +11,34 @@ Until a signing key is [configured](#signing-key), every build has a temporary o
 ## Joining
 
 1. Get the join token with `synapse join-token --token "$ADMIN"`.
-2. Open the app, enter the server address (`http://SERVER_IP:7878`, or an `https://` address when a proxy adds TLS) and the join token.
-3. Choose the rules and press **Start**.
+2. Open the app. In **Connection**, enter the server address (`http://SERVER_IP:7878`, or an `https://` address when a proxy adds TLS) and the join token.
+3. Choose the rules in **Limits**, then press **Start worker** in **Activity**.
 4. Allow the app to ignore battery optimization when Android asks. Without it, Android cuts the network of the app while the phone is idle on its battery.
 
 The phone appears in `synapse nodes` with the system `android` and the label `mobile`. The app accepts only the join token.
 
 A notification stays visible while the agent is on, because Android stops background apps without one. It says what the agent is doing, or which rule paused it.
 
+## Screens
+
+- **Activity** shows the state of the worker, its running, completed and failed tasks since the last start, what this device shares, and the button that starts and stops it.
+- **Connection** has the server address, the join token, which stays masked until you press the eye, and the name of the device.
+- **Limits** has the rules below.
+
+The app saves the settings when you press **Start worker**. A number outside its range becomes the nearest one allowed. Stop the worker to change the settings.
+
 ## Rules
 
 | Rule | Default |
 |---|---|
-| Only while charging | On |
-| Only on Wi-Fi or Ethernet | On |
-| Only with the screen off | Off |
-| Battery at least | 30% |
-| Battery temperature below | 40 °C |
-| Working hours | All day. They may cross midnight, as in 22 to 6 |
-| Tasks at once | 1 |
-| Memory to share | 512 MB. The server sends tasks while their memory limits add up to no more than this |
+| Charging | On |
+| On Wi-Fi or Ethernet | On |
+| Screen is off | Off |
+| Minimum battery | 30% |
+| Max. temperature of the battery | 40 °C |
+| Schedule | All day, in whole hours. It may cross midnight, as in 22 to 6 |
+| Concurrent tasks | 1 |
+| Shared memory | 512 MB. The server sends tasks while their memory limits add up to no more than this |
 
 The app checks the rules every 10 seconds, and when the battery or the screen changes. It also pauses when Android reports severe heat. After heat it waits for 3 °C less, and after a low battery for 5% more, so it does not start and stop at the edge of a limit.
 
@@ -45,7 +53,7 @@ While paused, the app tells the server so, and `synapse nodes` shows the phone a
 
 The app lets the phone sleep and wakes it every 15 minutes, or a little later, to look at the rules and report again. The server removes a paused phone after an hour without a report. A server of an earlier version does not know about pauses, and removes the phone from the list after 30 seconds.
 
-**Stop** ends the running tasks in the same way.
+**Stop worker** ends the running tasks in the same way.
 
 ## Differences from the agent on a computer
 
@@ -53,7 +61,7 @@ The app lets the phone sleep and wakes it every 15 minutes, or a little later, t
 - It shares 512 MB by default, not the whole memory. A cluster that has only phones refuses a larger task when it is submitted, so lower `--memory-mb` in `synapse submit`.
 - Wasmtime runs with explicit bounds checks instead of signal handlers, which share the process with the Android runtime. Tasks are somewhat slower.
 - The node key and the settings are in the private storage of the app and are left out of backups.
-- The app asks to be excluded from battery optimization when you press **Start**. If you refused, allow it in the system settings. Some brands have one more setting of their own that stops background apps.
+- The app asks to be excluded from battery optimization when you press **Start worker**. If you refused, allow it in the system settings. Some brands have one more setting of their own that stops background apps.
 
 ## Building
 
