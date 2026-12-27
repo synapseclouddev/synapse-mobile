@@ -28,3 +28,5 @@ The agent comes from the `synapse` repository, pinned to a release tag in `Cargo
 ## License
 
 [Apache License 2.0](LICENSE). Synapse Linux also ships proot and talloc, which have [their own licences](docs/linux.md#licences).
+
+Both apps show the licences of the libraries they are built with, under **Open-source licences** (in Synapse, on the Limits tab). The build writes that text from the dependency graph with `android/notices/notices.py`, and fails when a dependency has no licence text. Put the text of a Rust crate that ships none in `android/notices/licenses/<crate>/`.

@@ -1,7 +1,7 @@
 package dev.synapsecloud.synapse.linux
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -28,11 +28,7 @@ class MainActivity : Activity() {
         keepClearOfTheSystem()
 
         findViewById<View>(R.id.licenses).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.licenses)
-                .setMessage(Debian.licenses(this))
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            startActivity(Intent(this, NoticesActivity::class.java))
         }
     }
 

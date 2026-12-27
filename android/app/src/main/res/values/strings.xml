@@ -82,4 +82,5 @@
     <string name="reason_hours">outside the working hours</string>
     <string name="reason_linux">waiting for Synapse Linux</string>
     <string name="reason_linux_failed">Synapse Linux could not download Debian, trying again</string>
+    <string name="licenses">Open-source licences</string>
 </resources>

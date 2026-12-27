@@ -208,5 +208,12 @@
                 android:layout_marginTop="12dp"
                 android:text="@string/all_day" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/licenses"
+            style="@style/Action"
+            android:background="@drawable/button_secondary"
+            android:text="@string/licenses"
+            android:textColor="@color/text" />
     </LinearLayout>
 </ScrollView>

@@ -30,6 +30,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".NoticesActivity"
+            android:label="@string/licenses" />
+
         <service
             android:name=".CommandService"
             android:exported="true"

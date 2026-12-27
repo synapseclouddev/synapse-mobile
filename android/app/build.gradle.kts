@@ -34,6 +34,10 @@ android {
     }
 
     sourceSets {
+        named("main") {
+            kotlin.directories.add("../notices/kotlin")
+        }
+
         named("full") {
             aidl.directories.add("../aidl")
         }
