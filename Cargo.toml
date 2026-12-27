@@ -9,4 +9,4 @@ license = "Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-synapse-agent = { git = "https://github.com/synapseclouddev/synapse.git", tag = "v0.11.1" }
+synapse-agent = { git = "https://github.com/synapseclouddev/synapse.git", tag = "v0.12.0" }

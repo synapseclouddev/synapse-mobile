@@ -1,5 +1,6 @@
 package dev.synapsecloud.synapse
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -17,6 +18,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings.Secure
 
 /** Keeps the agent alive with a notification, and pauses it while a rule is broken. */
 class AgentService : Service() {
@@ -72,6 +74,8 @@ class AgentService : Service() {
 
         if (!started) {
             started = true
+            getSystemService(NotificationManager::class.java).cancel(ENDED)
+
             val tasks = cacheDir.resolve("tasks")
 
             if (!cleaned) {
@@ -83,9 +87,11 @@ class AgentService : Service() {
                 settings.server,
                 settings.token,
                 settings.name,
+                device(),
+                !sensors.read().charging,
                 settings.concurrency,
                 settings.memoryMb,
-                noBackupFilesDir.resolve("node.key").path,
+                key().path,
                 tasks.resolve(System.nanoTime().toString()).path,
             )
         }
@@ -116,7 +122,18 @@ class AgentService : Service() {
             return
         }
 
-        val reason = rules.blocked(sensors.read(), blocked)
+        val status = Agent.read()
+
+        if (status.revoked || status.replaced) {
+            end(if (status.revoked) Ended.REVOKED else Ended.REPLACED)
+
+            return
+        }
+
+        val device = sensors.read()
+        val reason = rules.blocked(device, blocked)
+
+        Agent.setOnBattery(!device.charging)
 
         val changed = reason != blocked || !running
 
@@ -142,6 +159,28 @@ class AgentService : Service() {
         handler.postDelayed(check, CHECK_MS)
     }
 
+    /** A revoked key never joins again, so the next start makes a new one. */
+    private fun end(ended: Ended) {
+        if (ended == Ended.REVOKED) {
+            key().delete()
+        }
+
+        Settings.load(this).copy(enabled = false, ended = ended).save(this)
+
+        val title = if (ended == Ended.REVOKED) R.string.state_revoked else R.string.state_replaced
+        val detail = if (ended == Ended.REVOKED) R.string.detail_revoked else R.string.detail_replaced
+
+        getSystemService(NotificationManager::class.java)
+            .notify(ENDED, builder(getString(title), getString(detail)).setAutoCancel(true).build())
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun key() = noBackupFilesDir.resolve("node.key")
+
+    @SuppressLint("HardwareIds")
+    private fun device() = Secure.getString(contentResolver, Secure.ANDROID_ID).orEmpty()
+
     private fun wakeLater() {
         getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
@@ -165,7 +204,10 @@ class AgentService : Service() {
         }
     }
 
-    private fun notification(): Notification {
+    private fun notification(): Notification =
+        builder(getString(R.string.app_name), describe(this)).setOngoing(true).setOnlyAlertOnce(true).build()
+
+    private fun builder(title: String, text: String): Notification.Builder {
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -175,17 +217,15 @@ class AgentService : Service() {
 
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.notification)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(describe(this))
+            .setContentTitle(title)
+            .setContentText(text)
             .setContentIntent(open)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .build()
     }
 
     companion object {
         private const val CHANNEL = "agent"
         private const val NOTIFICATION = 1
+        private const val ENDED = 2
         private const val CHECK_MS = 10_000L
         private const val WAKE_MS = 60_000L
         private const val REPORT_MS = 20_000L
@@ -209,7 +249,7 @@ class AgentService : Service() {
             context.stopService(Intent(context, AgentService::class.java))
         }
 
-        fun worker(context: Context) = Worker.of(Settings.load(context).enabled, running, blocked, Agent::read)
+        fun worker(context: Context) = Worker.of(Settings.load(context), running, blocked, Agent::read)
 
         /** What the agent is doing, for the notification. */
         fun describe(context: Context): String {
@@ -217,7 +257,7 @@ class AgentService : Service() {
             val status = worker.status
 
             return when (worker.phase) {
-                Phase.STOPPED, Phase.STARTING -> context.getString(worker.phase.badge)
+                Phase.STOPPED, Phase.REVOKED, Phase.REPLACED, Phase.STARTING -> context.getString(worker.phase.badge)
                 Phase.PAUSED -> context.getString(R.string.paused, context.getString(worker.blocked!!.text))
                 Phase.JOINING -> context.getString(R.string.joining, status.message)
 

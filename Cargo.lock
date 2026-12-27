@@ -1802,8 +1802,8 @@ dependencies = [
 
 [[package]]
 name = "synapse-agent"
-version = "0.11.1"
-source = "git+https://github.com/synapseclouddev/synapse.git?tag=v0.11.1#dd67aef91702af8e8a4af2c49eb3ff7ad259d40e"
+version = "0.12.0"
+source = "git+https://github.com/synapseclouddev/synapse.git?tag=v0.12.0#16fcef0132f381958a904ca049feda8423315cd2"
 dependencies = [
  "anyhow",
  "synapse-protocol",
@@ -1823,8 +1823,8 @@ dependencies = [
 
 [[package]]
 name = "synapse-protocol"
-version = "0.11.1"
-source = "git+https://github.com/synapseclouddev/synapse.git?tag=v0.11.1#dd67aef91702af8e8a4af2c49eb3ff7ad259d40e"
+version = "0.12.0"
+source = "git+https://github.com/synapseclouddev/synapse.git?tag=v0.12.0#16fcef0132f381958a904ca049feda8423315cd2"
 dependencies = [
  "anyhow",
  "ed25519-dalek",
@@ -1838,8 +1838,8 @@ dependencies = [
 
 [[package]]
 name = "synapse-runtime"
-version = "0.11.1"
-source = "git+https://github.com/synapseclouddev/synapse.git?tag=v0.11.1#dd67aef91702af8e8a4af2c49eb3ff7ad259d40e"
+version = "0.12.0"
+source = "git+https://github.com/synapseclouddev/synapse.git?tag=v0.12.0#16fcef0132f381958a904ca049feda8423315cd2"
 dependencies = [
  "tokio",
  "wasmtime",

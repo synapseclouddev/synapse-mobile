@@ -6,7 +6,7 @@ An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under
 
 The app is not in a store. Download `Synapse-Android.apk` from the [releases](https://github.com/synapseclouddev/synapse-mobile/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
 
-Until a signing key is [configured](#signing-key), every build has a temporary one. Android then refuses to install a new version over the old: uninstall first. The phone gets a new node key and you have to enter the settings again.
+To update, uninstall the old version first. Each release is signed with a temporary [key](#signing-key), and Android refuses to install a new version over one with another key. The phone gets a new node key and you have to enter the settings again.
 
 ## Joining
 
@@ -53,7 +53,14 @@ While paused, the app tells the server so, and `synapse nodes` shows the phone a
 
 The app lets the phone sleep and wakes it every 15 minutes, or a little later, to look at the rules and report again. The server removes a paused phone after an hour without a report. A server of an earlier version does not know about pauses, and removes the phone from the list after 30 seconds.
 
-**Stop worker** ends the running tasks in the same way.
+**Stop worker** ends the running tasks and takes the phone out of the cluster at once. The server sends the tasks to other nodes, without using an attempt.
+
+## One node for each phone
+
+The app gives the agent the Android id of the phone, which Android makes for this app alone, and the server sees only a hash of it. A phone that joins again takes the place of its old node. The id changes when the signing key of the app does, so a phone that installed a build with another key counts as a new device.
+
+- When the owner of the cluster revokes the phone, the worker stops, the app says **Removed from the cluster** and deletes the node key. **Start worker** joins as a new node.
+- When another worker of the same phone joins, this one stops and the app says **Replaced by another worker**.
 
 ## Differences from the agent on a computer
 
