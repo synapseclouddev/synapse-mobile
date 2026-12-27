@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.14.0 — 2026-12-27
+
+### Features
+- **android:** run shell commands in a companion app without the node key (#14)
+
+### Tests
+- **android:** run a Python pipeline in Debian on an emulator (#3) (#4)
+
+### Chores
+- **platform:** remove platform.toml (#12) (#13)
+
 ## v0.13.0 — 2026-12-27
 
 ### Features
