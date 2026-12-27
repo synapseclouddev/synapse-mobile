@@ -2,7 +2,6 @@ package dev.synapsecloud.synapse
 
 import android.Manifest
 import android.content.Context
-import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -73,8 +72,6 @@ class MainActivityTest {
 
                 assertTrue(view<View>(R.id.navigation).isShown)
             }
-
-            capture("stopped-${context.resources.getResourceEntryName(screen)}")
         }
     }
 
@@ -195,12 +192,6 @@ class MainActivityTest {
 
         until("the badge") { shown(R.id.activity_badge) == context.getString(R.string.badge_paused) }
         assertEquals(context.getString(R.string.stop), shown(R.id.toggle).trim())
-        capture("paused-activity")
-
-        for (tab in listOf(R.id.tab_connection, R.id.tab_limits)) {
-            press(tab)
-            capture("paused-${context.resources.getResourceEntryName(tab)}")
-        }
 
         scenario.recreate()
         assertTrue(AgentService.running)
@@ -247,15 +238,6 @@ class MainActivityTest {
     private fun MainActivity.read(id: Int) = view<TextView>(id).text.toString()
 
     private fun MainActivity.text(id: Int, value: String) = view<EditText>(id).setText(value)
-
-    private fun capture(name: String) {
-        SystemClock.sleep(500)
-
-        val image = instrumentation.uiAutomation.takeScreenshot() ?: return
-        val folder = context.getExternalFilesDir("screens") ?: return
-
-        folder.resolve("$name.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
 
     private fun shell(command: String) {
         val output = instrumentation.uiAutomation.executeShellCommand(command)

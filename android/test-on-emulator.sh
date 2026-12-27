@@ -8,7 +8,7 @@ synapse="$source/target/debug/synapse"
 
 HOME="$work" "$synapse" server --bind 127.0.0.1:7878 > "$work/server.log" 2>&1 &
 server=$!
-trap 'kill "$server" 2>/dev/null || true; cat "$work/server.log"; adb logcat -d -t 300 "*:W" || true' EXIT
+trap 'kill "$server" ${revoker:-} 2>/dev/null || true; cat "$work/server.log"; adb logcat -d -t 300 "*:W" || true' EXIT
 
 export SYNAPSE_SERVER=http://127.0.0.1:7878
 curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$SYNAPSE_SERVER/"
@@ -21,6 +21,20 @@ join="$("$synapse" join-token)"
   --module "$source/examples/image-resize/target/wasm32-wasip1/release/image-resize.wasm" \
   --input "$work/in" --out "$work/out" --batch 2 &
 submit=$!
+
+revoke() {
+  local key=""
+
+  while [ -z "$key" ]; do
+    sleep 2
+    key="$("$synapse" nodes | awk '$3 == "revoke-me" { print $2 }')"
+  done
+
+  "$synapse" revoke "$key"
+}
+
+revoke &
+revoker=$!
 
 cd "$root/android"
 gradle --no-daemon connectedStoreDebugAndroidTest \
