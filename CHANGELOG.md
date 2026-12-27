@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.14.1 — 2026-12-27
+
+### Bug Fixes
+- **android:** ship the licence notices of the libraries (#17)
+
 ## v0.14.0 — 2026-12-27
 
 ### Features
