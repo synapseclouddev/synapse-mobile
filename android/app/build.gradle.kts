@@ -2,22 +2,24 @@ plugins {
     id("com.android.application")
 }
 
-val release = Regex("""(?m)^version = "((\d+)\.(\d+)\.(\d+)[^"]*)"""")
+val release = Regex("""(?m)^version = "((\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?)"""")
     .find(rootDir.resolve("../../Cargo.toml").readText())!!
     .groupValues
+
+val candidate = release[5].toIntOrNull() ?: 99
 
 val keystore = providers.environmentVariable("ANDROID_KEYSTORE")
 
 android {
-    namespace = "io.actionplatform.synapse"
+    namespace = "dev.synapsecloud.synapse"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.actionplatform.synapse"
+        applicationId = "dev.synapsecloud.synapse"
         minSdk = 26
         targetSdk = 35
         versionName = release[1]
-        versionCode = release[2].toInt() * 1_000_000 + release[3].toInt() * 1_000 + release[4].toInt()
+        versionCode = (release[2].toInt() * 1_000_000 + release[3].toInt() * 1_000 + release[4].toInt()) * 100 + candidate
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

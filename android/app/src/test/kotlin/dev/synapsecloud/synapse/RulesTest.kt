@@ -1,4 +1,4 @@
-package io.actionplatform.synapse
+package dev.synapsecloud.synapse
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

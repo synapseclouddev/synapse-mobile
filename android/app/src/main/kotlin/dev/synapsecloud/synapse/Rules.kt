@@ -1,4 +1,4 @@
-package io.actionplatform.synapse
+package dev.synapsecloud.synapse
 
 enum class Reason(val text: Int) {
     HOT(R.string.reason_hot),

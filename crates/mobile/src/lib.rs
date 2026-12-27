@@ -19,7 +19,7 @@ fn text(env: &mut JNIEnv, value: &JString) -> String {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_io_actionplatform_synapse_Agent_start(
+pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
     mut env: JNIEnv,
     _class: JClass,
     server: JString,
@@ -59,21 +59,21 @@ pub extern "system" fn Java_io_actionplatform_synapse_Agent_start(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_io_actionplatform_synapse_Agent_setPaused(_env: JNIEnv, _class: JClass, paused: jboolean) {
+pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_setPaused(_env: JNIEnv, _class: JClass, paused: jboolean) {
     if let Some(control) = running().as_ref() {
         control.set_paused(paused != 0);
     }
 }
 
 #[no_mangle]
-pub extern "system" fn Java_io_actionplatform_synapse_Agent_stop(_env: JNIEnv, _class: JClass) {
+pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_stop(_env: JNIEnv, _class: JClass) {
     if let Some(control) = running().take() {
         control.stop();
     }
 }
 
 #[no_mangle]
-pub extern "system" fn Java_io_actionplatform_synapse_Agent_status(env: JNIEnv, _class: JClass) -> jstring {
+pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_status(env: JNIEnv, _class: JClass) -> jstring {
     let status = running().as_ref().map(|control| control.status()).unwrap_or_default();
 
     let text = json!({

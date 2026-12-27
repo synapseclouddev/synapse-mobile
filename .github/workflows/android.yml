@@ -1,13 +1,10 @@
 name: Android
 
 on:
-  pull_request:
-    branches: [master]
-    paths: [apps/android/**, crates/android/**, crates/agent/**, crates/runtime/**, crates/protocol/**, Cargo.lock, .github/workflows/android.yml]
   workflow_dispatch:
     inputs:
       version:
-        description: Release version, X.Y.Z or vX.Y.Z
+        description: Client release version, X.Y.Z or client/vX.Y.Z
         required: true
         type: string
       registry:
@@ -29,21 +26,33 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: Tag
         id: tag
         if: github.event_name == 'workflow_dispatch'
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          tag="v${VERSION#v}"
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "::error::not a release version"; exit 1; }
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "ref=refs/tags/$tag" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/release-tag
+        with:
+          version: ${{ inputs.version }}
+          prefix: client/
 
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.tag.outputs.ref || github.ref }}
           persist-credentials: false
+
+      - name: Client version
+        if: steps.tag.outputs.tag != ''
+        shell: bash
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          sed -i.bak "s|^version = \".*\"|version = \"${TAG#client/v}\"|" Cargo.toml
+          cargo update --workspace
 
       - uses: actions/setup-java@v5
         with:
@@ -62,8 +71,20 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE" ]; then
-            echo "::notice::no signing key is configured, so this APK has a temporary one and cannot update an installed app"
+          if [ -z "$KEYSTORE" ] && [ -z "$PASSWORD" ]; then
+            message="no signing key is configured, so this APK has a temporary one and cannot update an installed app"
+            echo "::warning::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              echo "::error::only one of ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD is set"
+              exit 1
+            fi
+
+            echo "::warning::the signing key is incomplete, so this APK has a temporary one"
             exit 0
           fi
 

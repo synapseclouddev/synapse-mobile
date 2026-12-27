@@ -1,4 +1,4 @@
-package io.actionplatform.synapse
+package dev.synapsecloud.synapse
 
 import org.json.JSONObject
 

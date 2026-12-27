@@ -1,4 +1,4 @@
-package io.actionplatform.synapse
+package dev.synapsecloud.synapse
 
 import android.app.AlarmManager
 import android.app.Notification

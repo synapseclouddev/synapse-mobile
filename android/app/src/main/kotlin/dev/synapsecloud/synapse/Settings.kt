@@ -1,4 +1,4 @@
-package io.actionplatform.synapse
+package dev.synapsecloud.synapse
 
 import android.content.Context
 import android.os.Build
