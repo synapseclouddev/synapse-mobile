@@ -56,7 +56,7 @@ echo "def test_sum(): assert 1 + 1 == 2" > test_sum.py
 venv/bin/pytest -q test_sum.py'
 
 send() {
-  until "$synapse" run --timeout-secs 1200 "$pipeline" > "$work/linux.log" 2>&1 || ! grep -q "accepts this task\|no node\|no agent" "$work/linux.log"; do
+  until "$synapse" run --timeout-secs 1200 "$pipeline" > "$work/linux.log" 2>&1 || grep -q "system debian" "$work/linux.log"; do
     sleep 2
   done
 }
