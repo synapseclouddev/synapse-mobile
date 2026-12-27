@@ -40,6 +40,7 @@ pub extern "system" fn Java_io_actionplatform_synapse_Agent_start(
         concurrency: Some(concurrency.max(1) as usize),
         allow_shell: false,
         labels: vec!["mobile".into()],
+        taints: Vec::new(),
         key_file: Some(PathBuf::from(text(&mut env, &key_file))),
         work_dir: Some(PathBuf::from(text(&mut env, &work_dir))),
         memory_mb: Some(memory_mb.max(1) as u64),
