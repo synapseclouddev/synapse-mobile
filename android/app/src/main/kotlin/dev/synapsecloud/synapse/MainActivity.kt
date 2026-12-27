@@ -229,21 +229,28 @@ class MainActivity : Activity() {
             hour(id).setSelection(value)
         }
 
-        for (id in fields.keys + switches.keys + hours.keys) {
-            findViewById<View>(id).isEnabled = !settings.enabled
+        edit(!settings.enabled)
+        describeDevice()
+        render(AgentService.worker(this))
+    }
+
+    private fun edit(allowed: Boolean) {
+        for (id in INPUTS) {
+            findViewById<View>(id).isEnabled = allowed
         }
 
         for (id in listOf(R.id.connection_locked, R.id.limits_locked)) {
-            findViewById<View>(id).visibility = if (settings.enabled) View.VISIBLE else View.GONE
+            findViewById<View>(id).visibility = if (allowed) View.GONE else View.VISIBLE
         }
-
-        describeDevice()
-        render(AgentService.worker(this))
     }
 
     private fun render(worker: Worker) {
         if (worker == shown) {
             return
+        }
+
+        if (shown?.enabled == true && !worker.enabled) {
+            edit(true)
         }
 
         shown = worker
@@ -252,6 +259,7 @@ class MainActivity : Activity() {
 
         val color = when {
             active -> R.color.accent
+            worker.phase == Phase.REVOKED || worker.phase == Phase.REPLACED -> R.color.error
             worker.enabled -> R.color.waiting
             else -> R.color.secondary
         }
@@ -442,6 +450,21 @@ class MainActivity : Activity() {
     private companion object {
         const val MARGIN_DP = 16
         const val ROOMY_DP = 300
+
+        val INPUTS = listOf(
+            R.id.server,
+            R.id.token,
+            R.id.name,
+            R.id.concurrency,
+            R.id.memory,
+            R.id.charging,
+            R.id.wifi,
+            R.id.screen_off,
+            R.id.battery,
+            R.id.temperature,
+            R.id.start_hour,
+            R.id.end_hour,
+        )
 
         val BADGES = listOf(R.id.activity_badge, R.id.connection_badge, R.id.limits_badge)
     }

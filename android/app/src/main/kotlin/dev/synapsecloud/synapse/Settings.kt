@@ -3,6 +3,9 @@ package dev.synapsecloud.synapse
 import android.content.Context
 import android.os.Build
 
+/** Why the cluster stopped the worker for good. */
+enum class Ended { REVOKED, REPLACED }
+
 data class Settings(
     val server: String = "",
     val token: String = "",
@@ -11,6 +14,7 @@ data class Settings(
     val memoryMb: Int = 512,
     val rules: Rules = Rules(),
     val enabled: Boolean = false,
+    val ended: Ended? = null,
 ) {
     fun save(context: Context) {
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
@@ -27,6 +31,7 @@ data class Settings(
             .putInt("start_hour", rules.startHour)
             .putInt("end_hour", rules.endHour)
             .putBoolean("enabled", enabled)
+            .putString("ended", ended?.name)
             .apply()
     }
 
@@ -60,6 +65,7 @@ data class Settings(
                     endHour = saved.getInt("end_hour", rules.endHour),
                 ),
                 enabled = saved.getBoolean("enabled", initial.enabled),
+                ended = Ended.entries.find { it.name == saved.getString("ended", null) },
             )
         }
     }
