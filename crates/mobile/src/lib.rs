@@ -16,6 +16,8 @@ pub struct Options {
     pub server: String,
     pub token: String,
     pub name: String,
+    pub device: String,
+    pub on_battery: bool,
     pub concurrency: usize,
     pub memory_mb: u64,
     pub key_file: PathBuf,
@@ -46,6 +48,11 @@ fn config(options: Options, control: Arc<Control>) -> Config {
 pub fn start(options: Options) {
     let control = Arc::new(Control::default());
     control.set_paused(true);
+    control.set_on_battery(options.on_battery);
+
+    if !options.device.is_empty() {
+        control.set_device(options.device.clone());
+    }
 
     let config = config(options, control.clone());
 
@@ -66,6 +73,12 @@ pub fn set_paused(paused: bool) {
     }
 }
 
+pub fn set_on_battery(on_battery: bool) {
+    if let Some(control) = running().as_ref() {
+        control.set_on_battery(on_battery);
+    }
+}
+
 pub fn stop() {
     if let Some(control) = running().take() {
         control.stop();
@@ -78,6 +91,8 @@ pub fn status() -> String {
 
     json!({
         "joined": status.joined,
+        "revoked": status.revoked,
+        "replaced": status.replaced,
         "running": status.running,
         "completed": status.completed,
         "failed": status.failed,
@@ -95,6 +110,8 @@ mod tests {
             server: "http://127.0.0.1:9".into(),
             token: token.into(),
             name: "phone".into(),
+            device: "device".into(),
+            on_battery: true,
             concurrency: 0,
             memory_mb: 0,
             key_file: "node.key".into(),
@@ -123,6 +140,8 @@ mod tests {
         });
 
         assert!(failed, "{}", status());
+        assert!(status().contains("\"revoked\":false"));
+        assert!(status().contains("\"replaced\":false"));
 
         stop();
 

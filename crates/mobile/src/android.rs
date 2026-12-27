@@ -17,6 +17,8 @@ pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
     server: JString,
     token: JString,
     name: JString,
+    device: JString,
+    on_battery: jboolean,
     concurrency: jint,
     memory_mb: jint,
     key_file: JString,
@@ -26,6 +28,8 @@ pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
         server: text(&mut env, &server),
         token: text(&mut env, &token),
         name: text(&mut env, &name),
+        device: text(&mut env, &device),
+        on_battery: on_battery != 0,
         concurrency: concurrency.max(1) as usize,
         memory_mb: memory_mb.max(1) as u64,
         key_file: PathBuf::from(text(&mut env, &key_file)),
@@ -36,6 +40,11 @@ pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
 #[no_mangle]
 pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_setPaused(_env: JNIEnv, _class: JClass, paused: jboolean) {
     crate::set_paused(paused != 0);
+}
+
+#[no_mangle]
+pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_setOnBattery(_env: JNIEnv, _class: JClass, on_battery: jboolean) {
+    crate::set_on_battery(on_battery != 0);
 }
 
 #[no_mangle]

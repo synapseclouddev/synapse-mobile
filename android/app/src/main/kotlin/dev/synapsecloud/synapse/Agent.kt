@@ -8,6 +8,8 @@ data class Status(
     val completed: Int,
     val failed: Int,
     val message: String,
+    val revoked: Boolean = false,
+    val replaced: Boolean = false,
 )
 
 /** The native agent. It starts paused and ends with the process. */
@@ -24,6 +26,8 @@ object Agent {
         server: String,
         token: String,
         name: String,
+        device: String,
+        onBattery: Boolean,
         concurrency: Int,
         memoryMb: Int,
         keyFile: String,
@@ -32,6 +36,9 @@ object Agent {
 
     @JvmStatic
     external fun setPaused(paused: Boolean)
+
+    @JvmStatic
+    external fun setOnBattery(onBattery: Boolean)
 
     @JvmStatic
     external fun stop()
@@ -48,6 +55,8 @@ object Agent {
             completed = json.getInt("completed"),
             failed = json.getInt("failed"),
             message = json.getString("message"),
+            revoked = json.getBoolean("revoked"),
+            replaced = json.getBoolean("replaced"),
         )
     }
 }
