@@ -4,7 +4,7 @@ An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under
 
 ## Installing
 
-The app is not in a store. From the first release that has it, download `Synapse-Android.apk` from the [releases](https://github.com/actionplatform/synapse/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
+The app is not in a store. From the first release that has it, download `Synapse-Android.apk` from the [releases](https://github.com/dotflow-io/synapse/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
 
 Until a signing key is [configured](#signing-key), every build has a temporary one. Android then refuses to install a new version over the old: uninstall first. The phone gets a new node key and you have to enter the settings again.
 
