@@ -38,7 +38,7 @@ pub extern "system" fn Java_io_actionplatform_synapse_Agent_start(
         token: text(&mut env, &token),
         name: Some(text(&mut env, &name)),
         concurrency: Some(concurrency.max(1) as usize),
-        allow_shell: false,
+        wasm_only: true,
         labels: vec!["mobile".into()],
         taints: Vec::new(),
         key_file: Some(PathBuf::from(text(&mut env, &key_file))),
