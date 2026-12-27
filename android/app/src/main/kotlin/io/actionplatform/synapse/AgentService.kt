@@ -90,7 +90,7 @@ class AgentService : Service() {
             )
         }
 
-        check()
+        check(woken = true)
 
         return START_STICKY
     }
@@ -111,14 +111,16 @@ class AgentService : Service() {
         super.onDestroy()
     }
 
-    private fun check() {
+    private fun check(woken: Boolean = false) {
         if (!started) {
             return
         }
 
         val reason = rules.blocked(sensors.read(), blocked)
 
-        if (reason != blocked || !running) {
+        val changed = reason != blocked || !running
+
+        if (changed) {
             Agent.setPaused(reason != null)
         }
 
@@ -128,7 +130,10 @@ class AgentService : Service() {
         if (reason == null) {
             wakeLock.acquire(WAKE_MS)
         } else {
-            wakeLock.release()
+            if (changed || woken) {
+                wakeLock.acquire(REPORT_MS)
+            }
+
             wakeLater()
         }
 
@@ -183,6 +188,7 @@ class AgentService : Service() {
         private const val NOTIFICATION = 1
         private const val CHECK_MS = 10_000L
         private const val WAKE_MS = 60_000L
+        private const val REPORT_MS = 20_000L
         private const val ALARM_MS = 15 * 60_000L
 
         private var cleaned = false

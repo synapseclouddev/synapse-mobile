@@ -1,11 +1,17 @@
 package io.actionplatform.synapse
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Switch
@@ -66,6 +72,21 @@ class MainActivity : Activity() {
         settings.save(this)
         AgentService.start(this)
         show(settings)
+        askForBattery()
+    }
+
+    /** Without the exemption, Android cuts the network of the agent while the phone is idle on its battery. */
+    @SuppressLint("BatteryLife")
+    private fun askForBattery() {
+        if (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) {
+            return
+        }
+
+        try {
+            startActivity(Intent(ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (_: ActivityNotFoundException) {
+            return
+        }
     }
 
     private fun entered(): Settings? {

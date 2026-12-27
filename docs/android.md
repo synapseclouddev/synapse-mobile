@@ -13,6 +13,7 @@ Until a signing key is [configured](#signing-key), every build has a temporary o
 1. Get the join token with `synapse join-token --token "$ADMIN"`.
 2. Open the app, enter the server address (`http://SERVER_IP:7878`, or an `https://` address when a proxy adds TLS) and the join token.
 3. Choose the rules and press **Start**.
+4. Allow the app to ignore battery optimization when Android asks. Without it, Android cuts the network of the app while the phone is idle on its battery.
 
 The phone appears in `synapse nodes` with the system `android` and the label `mobile`. The app accepts only the join token.
 
@@ -40,7 +41,9 @@ The app checks the rules every 10 seconds, and when the battery or the screen ch
 - After one minute the agent gives the task up with the outcome `Stopped`, and the server sends it to another node. This uses one of the 3 attempts.
 - Heartbeats of a paused task go on. The request that waits for work ends within 25 seconds.
 
-While paused, the app lets the phone sleep and wakes it every 15 minutes, or a little later, to look at the rules again.
+While paused, the app tells the server so, and `synapse nodes` shows the phone as `paused`. It repeats this once a minute while the phone is awake, over any network. The rule about Wi-Fi does not stop these small requests.
+
+The app lets the phone sleep and wakes it every 15 minutes, or a little later, to look at the rules and report again. The server removes a paused phone after an hour without a report. A server of an earlier version does not know about pauses, and removes the phone from the list after 30 seconds.
 
 **Stop** ends the running tasks in the same way.
 
@@ -50,7 +53,7 @@ While paused, the app lets the phone sleep and wakes it every 15 minutes, or a l
 - It shares 512 MB by default, not the whole memory. A cluster that has only phones refuses a larger task when it is submitted, so lower `--memory-mb` in `synapse submit`.
 - Wasmtime runs with explicit bounds checks instead of signal handlers, which share the process with the Android runtime. Tasks are somewhat slower.
 - The node key and the settings are in the private storage of the app and are left out of backups.
-- If the rule about charging is off, Android may limit the network of a phone that is idle for long. Exclude the app from battery optimization in the system settings.
+- The app asks to be excluded from battery optimization when you press **Start**. If you refused, allow it in the system settings. Some brands have one more setting of their own that stops background apps.
 
 ## Building
 
