@@ -1,0 +1,25 @@
+[project]
+name = "synapse-mobile"
+type = "mobile"
+ci = "github"
+language = "rust"
+
+[source_host]
+kind = "github"
+repo = "synapseclouddev/synapse-mobile"
+
+[release]
+strategy = "semver"
+changelog = "conventional"
+
+[deploy]
+
+[[deploy.targets]]
+name = "android"
+kind = "github-release"
+run_by = "github_actions"
+workflow = "android.yml"
+repository = "synapseclouddev/synapse-mobile"
+tag_prefix = "v"
+assets = ["Synapse-Android.apk", "Synapse-Android-Play.aab"]
+stages = ["release-production"]

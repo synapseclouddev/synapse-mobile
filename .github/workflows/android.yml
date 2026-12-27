@@ -1,10 +1,12 @@
 name: Android
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
-        description: Client release version, X.Y.Z or client/vX.Y.Z
+        description: Release version, X.Y.Z
         required: true
         type: string
       registry:
@@ -38,21 +40,31 @@ jobs:
         uses: ./.github/actions/release-tag
         with:
           version: ${{ inputs.version }}
-          prefix: client/
 
       - uses: actions/checkout@v7
         with:
           ref: ${{ steps.tag.outputs.ref || github.ref }}
           persist-credentials: false
 
-      - name: Client version
-        if: steps.tag.outputs.tag != ''
-        shell: bash
-        env:
-          TAG: ${{ steps.tag.outputs.tag }}
+      - name: Agent version
+        id: agent
         run: |
-          sed -i.bak "s|^version = \".*\"|version = \"${TAG#client/v}\"|" Cargo.toml
-          cargo update --workspace
+          tag="$(sed -n 's/^synapse-agent = .*tag = "\(v[0-9.]*\)".*/\1/p' Cargo.toml)"
+          [ -n "$tag" ] || { echo "::error::synapse-agent is not pinned to a release tag"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: synapseclouddev/synapse
+          ref: refs/tags/${{ steps.agent.outputs.tag }}
+          path: synapse
+          persist-credentials: false
+
+      - name: Shared crate
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
 
       - uses: actions/setup-java@v5
         with:
@@ -64,7 +76,9 @@ jobs:
           gradle-version: 9.9.4
 
       - name: Native library
-        run: apps/android/build-native.sh
+        run: |
+          android/build-native.sh
+          android/check-page-size.sh
 
       - name: Signing key
         env:
@@ -93,18 +107,22 @@ jobs:
           echo "ANDROID_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
 
       - name: App
-        working-directory: apps/android
+        working-directory: android
         run: |
-          gradle --no-daemon testDebugUnitTest lintRelease assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Synapse-Android.apk"
+          gradle --no-daemon test lintStoreRelease lintFullRelease assembleRelease bundleStoreRelease
+          cp app/build/outputs/apk/store/release/app-store-release.apk "$GITHUB_WORKSPACE/Synapse-Android.apk"
+          cp app/build/outputs/bundle/storeRelease/app-store-release.aab "$GITHUB_WORKSPACE/Synapse-Android-Play.aab"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: android-apk
-          path: Synapse-Android.apk
+          name: android
+          path: |
+            Synapse-Android.apk
+            Synapse-Android-Play.aab
           if-no-files-found: error
 
       - name: Server and example task
+        working-directory: synapse
         run: |
           rustup target add wasm32-wasip1
           cargo build --locked -p synapse-cli
@@ -119,12 +137,12 @@ jobs:
       - name: Test on an emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 35
+          api-level: 36
           arch: x86_64
           target: google_apis
           ram-size: 4096M
           disable-animations: true
-          script: apps/android/test-on-emulator.sh
+          script: SYNAPSE_SOURCE="$GITHUB_WORKSPACE/synapse" android/test-on-emulator.sh
 
   publish:
     needs: build
@@ -136,10 +154,10 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: android-apk
+          name: android
 
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
-        run: gh release upload "$TAG" Synapse-Android.apk --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" Synapse-Android.apk Synapse-Android-Play.aab --clobber --repo "$GITHUB_REPOSITORY"
