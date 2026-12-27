@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.13.0 — 2026-12-27
+
+### Features
+- split the Android screen into Activity, Connection and Limits (#6) (#7)
+
 ## v0.12.0 — 2026-12-27
 
 ### Breaking Changes
