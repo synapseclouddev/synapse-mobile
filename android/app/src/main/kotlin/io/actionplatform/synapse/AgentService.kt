@@ -1,0 +1,233 @@
+package io.actionplatform.synapse
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+
+/** Keeps the agent alive with a notification, and pauses it while a rule is broken. */
+class AgentService : Service() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val check = Runnable { check() }
+
+    private val changes = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = check()
+    }
+
+    private lateinit var sensors: Sensors
+    private lateinit var wakeLock: PowerManager.WakeLock
+    private lateinit var rules: Rules
+
+    private var started = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+
+        sensors = Sensors(this)
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "synapse:agent")
+        wakeLock.setReferenceCounted(false)
+
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW),
+        )
+
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        }
+
+        registerReceiver(changes, filter)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        foreground()
+
+        val settings = Settings.load(this)
+
+        if (!settings.enabled) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+
+            return START_NOT_STICKY
+        }
+
+        rules = settings.rules
+
+        if (!started) {
+            started = true
+            val tasks = cacheDir.resolve("tasks")
+
+            if (!cleaned) {
+                cleaned = true
+                tasks.deleteRecursively()
+            }
+
+            Agent.start(
+                settings.server,
+                settings.token,
+                settings.name,
+                settings.concurrency,
+                settings.memoryMb,
+                noBackupFilesDir.resolve("node.key").path,
+                tasks.resolve(System.nanoTime().toString()).path,
+            )
+        }
+
+        check()
+
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacks(check)
+        unregisterReceiver(changes)
+        getSystemService(AlarmManager::class.java).cancel(alarm())
+
+        if (started) {
+            Agent.stop()
+        }
+
+        wakeLock.release()
+        blocked = null
+        running = false
+
+        super.onDestroy()
+    }
+
+    private fun check() {
+        if (!started) {
+            return
+        }
+
+        val reason = rules.blocked(sensors.read(), blocked)
+
+        if (reason != blocked || !running) {
+            Agent.setPaused(reason != null)
+        }
+
+        blocked = reason
+        running = true
+
+        if (reason == null) {
+            wakeLock.acquire(WAKE_MS)
+        } else {
+            wakeLock.release()
+            wakeLater()
+        }
+
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        handler.removeCallbacks(check)
+        handler.postDelayed(check, CHECK_MS)
+    }
+
+    private fun wakeLater() {
+        getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + ALARM_MS,
+            alarm(),
+        )
+    }
+
+    private fun alarm(): PendingIntent = PendingIntent.getForegroundService(
+        this,
+        0,
+        Intent(this, AgentService::class.java),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun foreground() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION, notification())
+        }
+    }
+
+    private fun notification(): Notification {
+        val open = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.notification)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(describe(this))
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
+
+    companion object {
+        private const val CHANNEL = "agent"
+        private const val NOTIFICATION = 1
+        private const val CHECK_MS = 10_000L
+        private const val WAKE_MS = 60_000L
+        private const val ALARM_MS = 15 * 60_000L
+
+        private var cleaned = false
+
+        @Volatile
+        var blocked: Reason? = null
+            private set
+
+        @Volatile
+        var running = false
+            private set
+
+        fun start(context: Context) {
+            context.startForegroundService(Intent(context, AgentService::class.java))
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, AgentService::class.java))
+        }
+
+        /** What the agent is doing, for the screen and the notification. */
+        fun describe(context: Context): String {
+            val reason = blocked
+
+            if (!running) {
+                return context.getString(R.string.stopped)
+            }
+
+            if (reason != null) {
+                return context.getString(R.string.paused, context.getString(reason.text))
+            }
+
+            val status = Agent.read()
+
+            if (!status.joined) {
+                return context.getString(R.string.joining, status.message)
+            }
+
+            return context.getString(
+                R.string.working,
+                status.running,
+                status.completed,
+                status.failed,
+                status.message,
+            )
+        }
+    }
+}

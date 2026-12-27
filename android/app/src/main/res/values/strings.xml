@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Synapse</string>
+    <string name="intro">This phone runs WebAssembly tasks of the cluster you join. A task cannot use the network, your files or a shell.</string>
+    <string name="server">Server address</string>
+    <string name="server_hint">http://192.168.0.10:7878</string>
+    <string name="token">Join token</string>
+    <string name="token_hint">syn_join_…</string>
+    <string name="name">Name of this phone</string>
+    <string name="concurrency">Tasks at once</string>
+    <string name="memory">Memory to share, in MB</string>
+    <string name="rules">Work only when</string>
+    <string name="charging">Charging</string>
+    <string name="wifi">On Wi-Fi or Ethernet</string>
+    <string name="screen_off">The screen is off</string>
+    <string name="battery">Battery at least, in %</string>
+    <string name="temperature">Battery temperature below, in °C</string>
+    <string name="start_hour">From hour (0 to 23)</string>
+    <string name="end_hour">To hour. The same as the start means all day</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="channel">Agent status</string>
+    <string name="error_server">The address starts with http:// or https://, as in http://192.168.0.10:7878</string>
+    <string name="error_token">This is not a join token. It starts with syn_join_</string>
+    <string name="error_name">Write a name</string>
+    <string name="error_library">This phone is not supported. It needs a 64-bit processor</string>
+    <string name="stopped">Stopped</string>
+    <string name="paused">Paused: %1$s</string>
+    <string name="joining">Joining the cluster. %1$s</string>
+    <string name="working">Running %1$d tasks. %2$d completed, %3$d failed. %4$s</string>
+    <string name="reason_charging">not charging</string>
+    <string name="reason_wifi">not on Wi-Fi</string>
+    <string name="reason_screen">the screen is on</string>
+    <string name="reason_battery">the battery is low</string>
+    <string name="reason_hot">the phone is hot</string>
+    <string name="reason_hours">outside the working hours</string>
+</resources>

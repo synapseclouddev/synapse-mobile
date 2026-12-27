@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textSize="24sp" />
+
+        <TextView
+            style="@style/Label"
+            android:text="@string/intro" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/accent"
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/toggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/server"
+            android:text="@string/server" />
+
+        <EditText
+            android:id="@+id/server"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="textUri"
+            android:hint="@string/server_hint" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/token"
+            android:text="@string/token" />
+
+        <EditText
+            android:id="@+id/token"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="textPassword"
+            android:hint="@string/token_hint" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/name"
+            android:text="@string/name" />
+
+        <EditText
+            android:id="@+id/name"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="text" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/concurrency"
+            android:text="@string/concurrency" />
+
+        <EditText
+            android:id="@+id/concurrency"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/memory"
+            android:text="@string/memory" />
+
+        <EditText
+            android:id="@+id/memory"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/Label"
+            android:layout_marginTop="24dp"
+            android:accessibilityHeading="true"
+            android:text="@string/rules"
+            android:textSize="18sp" />
+
+        <Switch
+            android:id="@+id/charging"
+            style="@style/Rule"
+            android:text="@string/charging" />
+
+        <Switch
+            android:id="@+id/wifi"
+            style="@style/Rule"
+            android:text="@string/wifi" />
+
+        <Switch
+            android:id="@+id/screen_off"
+            style="@style/Rule"
+            android:text="@string/screen_off" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/battery"
+            android:text="@string/battery" />
+
+        <EditText
+            android:id="@+id/battery"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/temperature"
+            android:text="@string/temperature" />
+
+        <EditText
+            android:id="@+id/temperature"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/start_hour"
+            android:text="@string/start_hour" />
+
+        <EditText
+            android:id="@+id/start_hour"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/Label"
+            android:labelFor="@id/end_hour"
+            android:text="@string/end_hour" />
+
+        <EditText
+            android:id="@+id/end_hour"
+            style="@style/Field"
+            android:importantForAutofill="no"
+            android:inputType="number" />
+    </LinearLayout>
+</ScrollView>

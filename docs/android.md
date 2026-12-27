@@ -1,0 +1,80 @@
+# Android agent
+
+An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under rules about battery, temperature and network that the owner of the phone sets. It works on 64-bit ARM phones and x86_64 emulators.
+
+## Installing
+
+The app is not in a store. From the first release that has it, download `Synapse-Android.apk` from the [releases](https://github.com/actionplatform/synapse/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
+
+Until a signing key is [configured](#signing-key), every build has a temporary one. Android then refuses to install a new version over the old: uninstall first. The phone gets a new node key and you have to enter the settings again.
+
+## Joining
+
+1. Get the join token with `synapse join-token --token "$ADMIN"`.
+2. Open the app, enter the server address (`http://SERVER_IP:7878`, or an `https://` address when a proxy adds TLS) and the join token.
+3. Choose the rules and press **Start**.
+
+The phone appears in `synapse nodes` with the system `android` and the label `mobile`. The app accepts only the join token.
+
+A notification stays visible while the agent is on, because Android stops background apps without one. It says what the agent is doing, or which rule paused it.
+
+## Rules
+
+| Rule | Default |
+|---|---|
+| Only while charging | On |
+| Only on Wi-Fi or Ethernet | On |
+| Only with the screen off | Off |
+| Battery at least | 30% |
+| Battery temperature below | 40 °C |
+| Working hours | All day. They may cross midnight, as in 22 to 6 |
+| Tasks at once | 1 |
+| Memory to share | 512 MB. The server sends tasks while their memory limits add up to no more than this |
+
+The app checks the rules every 10 seconds, and when the battery or the screen changes. It also pauses when Android reports severe heat. After heat it waits for 3 °C less, and after a low battery for 5% more, so it does not start and stop at the edge of a limit.
+
+## What a pause does
+
+- The agent takes no new task.
+- A running task stops using the processor where it is, and goes on when the rules allow. The pause does not count towards its time limit.
+- After one minute the agent gives the task up with the outcome `Stopped`, and the server sends it to another node. This uses one of the 3 attempts.
+- Heartbeats of a paused task go on. The request that waits for work ends within 25 seconds.
+
+While paused, the app lets the phone sleep and wakes it every 15 minutes, or a little later, to look at the rules again.
+
+**Stop** ends the running tasks in the same way.
+
+## Differences from the agent on a computer
+
+- It never runs shell commands or containers.
+- It shares 512 MB by default, not the whole memory. A cluster that has only phones refuses a larger task when it is submitted, so lower `--memory-mb` in `synapse submit`.
+- Wasmtime runs with explicit bounds checks instead of signal handlers, which share the process with the Android runtime. Tasks are somewhat slower.
+- The node key and the settings are in the private storage of the app and are left out of backups.
+- If the rule about charging is off, Android may limit the network of a phone that is idle for long. Exclude the app from battery optimization in the system settings.
+
+## Building
+
+The APK is built by the **Android** workflow. On a pull request the workflow builds it, runs the tests, joins a real server from an emulator and keeps the APK as an artifact of the run. Dispatched with a release version, it does the same from the release tag and attaches `Synapse-Android.apk` to that release.
+
+To build on your own machine you need the Android SDK, NDK r27 or newer, JDK 17 or newer and Gradle 9.9:
+
+```bash
+export ANDROID_NDK_HOME=/path/to/ndk
+apps/android/build-native.sh
+cd apps/android && gradle assembleDebug
+```
+
+### Signing key
+
+Create a key once and keep it safe. Whoever has it can sign updates of the app.
+
+```bash
+keytool -genkeypair -keystore synapse.keystore -alias synapse -keyalg RSA -keysize 4096 -validity 10000
+base64 < synapse.keystore
+```
+
+Store the second output as the repository secret `ANDROID_KEYSTORE_BASE64` and the password as `ANDROID_KEYSTORE_PASSWORD`.
+
+## Not verified
+
+The app was tested on an emulator (Android 15, x86_64) only. Behaviour on physical phones, battery use, heat, sleep and the battery managers that some brands add have not been measured. Wasmtime treats Android on ARM as a [tier 3](runtime-and-sandbox.md#platform-support) platform.

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+work="$(mktemp -d)"
+synapse="$root/target/debug/synapse"
+
+HOME="$work" "$synapse" server --bind 127.0.0.1:7878 > "$work/server.log" 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true; cat "$work/server.log"; adb logcat -d -t 300 "*:W" || true' EXIT
+
+export SYNAPSE_SERVER=http://127.0.0.1:7878
+SYNAPSE_TOKEN="$("$synapse" token | sed -n 's/^admin token *//p')"
+export SYNAPSE_TOKEN
+join="$("$synapse" join-token)"
+
+"$synapse" gen-images --out "$work/in" --count 4
+"$synapse" submit \
+  --module "$root/examples/image-resize/target/wasm32-wasip1/release/image-resize.wasm" \
+  --input "$work/in" --out "$work/out" --batch 2 &
+submit=$!
+
+cd "$root/apps/android"
+gradle --no-daemon connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.server=http://10.0.2.2:7878 \
+  "-Pandroid.testInstrumentationRunnerArguments.token=$join"
+
+wait "$submit"
+[ "$(find "$work/out" -name '*.png' | wc -l)" -eq 4 ]
