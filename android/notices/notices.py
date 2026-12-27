@@ -115,26 +115,31 @@ def crate_texts(package, everything):
 def standard_library():
     sysroot = pathlib.Path(subprocess.check_output(["rustc", "--print", "sysroot"], cwd=ROOT, text=True).strip())
     version = subprocess.check_output(["rustc", "--version"], cwd=ROOT, text=True).split()[1]
+    title = f"Rust standard library {version} (MIT OR Apache-2.0)"
+    documents = sysroot / "share" / "doc" / "rust"
 
-    for directory in (sysroot / "share" / "doc" / "rust", sysroot):
-        required = [directory / "LICENSE-APACHE", directory / "LICENSE-MIT"]
-
-        if not all(path.is_file() for path in required):
+    for apache, mit in (
+        (documents / "licenses" / "Apache-2.0.txt", documents / "licenses" / "MIT.txt"),
+        (documents / "LICENSE-APACHE", documents / "LICENSE-MIT"),
+        (sysroot / "LICENSE-APACHE", sysroot / "LICENSE-MIT"),
+    ):
+        if not (apache.is_file() and mit.is_file()):
             continue
 
-        texts = [read(path) for path in required]
-        report = directory / "COPYRIGHT-library.html"
+        others = [apache.with_name(f"{name}.txt") for name in ("LLVM-exception", "Unicode-3.0")]
+        texts = [read(path) for path in (apache, mit, *others) if path.is_file()]
+        report = documents / "COPYRIGHT-library.html"
 
         if report.is_file():
             parser = Text()
             parser.feed(read(report))
             texts.append(re.sub(r"\n\s*\n\s*", "\n\n", "".join(parser.parts)).strip())
-        elif (directory / "COPYRIGHT").is_file():
-            texts.append(read(directory / "COPYRIGHT"))
+        elif (apache.parent / "COPYRIGHT").is_file():
+            texts.append(read(apache.parent / "COPYRIGHT"))
 
-        return f"Rust standard library {version} (MIT OR Apache-2.0)", texts
+        return title, texts
 
-    return f"Rust standard library {version}", []
+    return title, []
 
 
 def declared_licences(pom):
