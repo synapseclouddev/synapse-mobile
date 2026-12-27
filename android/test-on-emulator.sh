@@ -23,14 +23,14 @@ join="$("$synapse" join-token)"
 submit=$!
 
 revoke() {
-  local key=""
+  local nodes="$SYNAPSE_SERVER/v1/nodes"
+  local reports='.[] | select(.name == "revoke-me") | .usage | select(.memory_total_mb > 0 and .disk_total_mb > 0 and .on_battery != null)'
 
-  while [ -z "$key" ]; do
+  until curl -fsS -H "Authorization: Bearer $SYNAPSE_TOKEN" "$nodes" | jq -ce "$reports"; do
     sleep 2
-    key="$("$synapse" nodes | awk '$3 == "revoke-me" { print $2 }')"
   done
 
-  "$synapse" revoke "$key"
+  "$synapse" revoke "$("$synapse" nodes | awk '$3 == "revoke-me" { print $2 }')"
 }
 
 revoke &
