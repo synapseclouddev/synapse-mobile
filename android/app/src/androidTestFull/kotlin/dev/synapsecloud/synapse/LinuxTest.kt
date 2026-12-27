@@ -86,9 +86,10 @@ class LinuxTest {
         )
 
         for (attempt in attempts) {
-            val (code, text) = run("$attempt && echo reached")
+            val (code, text) = run("($attempt) && echo reached; echo tried")
 
-            assertNotEquals(attempt, 0, code)
+            assertEquals(attempt, 0, code)
+            assertTrue("$attempt: $text", text.endsWith("tried\n"))
             assertFalse("$attempt: $text", text.contains("reached") || text.contains(secret))
         }
 
@@ -96,7 +97,7 @@ class LinuxTest {
         assertEquals("works", asApp(COMPANION, "echo works"))
 
         for (attempt in listOf("cat ${key.path}", "ls $storage/no_backup", "cat $memory/environ", "cat $memory/maps")) {
-            assertEquals(attempt, "", asApp(COMPANION, attempt))
+            assertEquals(attempt, "tried", asApp(COMPANION, "$attempt; echo tried"))
         }
 
         assertNotEquals(asApp(context.packageName, "id -u"), asApp(COMPANION, "id -u"))
@@ -170,7 +171,7 @@ class LinuxTest {
     }
 
     private fun script(line: String) =
-        context.getExternalFilesDir(null)!!.resolve("attempt.sh").apply { writeText("$line 2>/dev/null\n") }.path
+        context.getExternalFilesDir(null)!!.resolve("attempt.sh").apply { writeText("exec 2>/dev/null\n$line\n") }.path
 
     private fun shell(line: String) =
         AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(line)).bufferedReader().readText()
