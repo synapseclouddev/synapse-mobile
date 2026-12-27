@@ -22,6 +22,8 @@ pub struct Options {
     pub memory_mb: u64,
     pub key_file: PathBuf,
     pub work_dir: PathBuf,
+    /// Takes the place of `sh`. Without it, the agent runs only WebAssembly.
+    pub shell: Vec<String>,
 }
 
 fn running() -> MutexGuard<'static, Option<Arc<Control>>> {
@@ -34,7 +36,8 @@ fn config(options: Options, control: Arc<Control>) -> Config {
         token: options.token,
         name: Some(options.name),
         concurrency: Some(options.concurrency.max(1)),
-        wasm_only: true,
+        wasm_only: options.shell.is_empty(),
+        containers_only: false,
         labels: vec!["mobile".into()],
         taints: Vec::new(),
         key_file: Some(options.key_file),
@@ -53,6 +56,8 @@ pub fn start(options: Options) {
     if !options.device.is_empty() {
         control.set_device(options.device.clone());
     }
+
+    control.set_shell(options.shell.clone());
 
     let config = config(options, control.clone());
 
@@ -116,6 +121,7 @@ mod tests {
             memory_mb: 0,
             key_file: "node.key".into(),
             work_dir: "work".into(),
+            shell: Vec::new(),
         }
     }
 
@@ -127,6 +133,16 @@ mod tests {
         assert_eq!(config.labels, ["mobile"]);
         assert_eq!(config.concurrency, Some(1));
         assert_eq!(config.memory_mb, Some(1));
+    }
+
+    #[test]
+    fn a_phone_with_a_shell_runs_commands() {
+        let options = Options {
+            shell: vec!["proot".into()],
+            ..options("token")
+        };
+
+        assert!(!config(options, Arc::default()).wasm_only);
     }
 
     #[test]

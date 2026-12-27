@@ -1,0 +1,22 @@
+[package]
+name = "synapse-linux"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "synapse_linux"
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "synapse-linux-client"
+path = "src/bin/client.rs"
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21", default-features = false }
