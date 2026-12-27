@@ -10,7 +10,8 @@ server=$!
 trap 'kill "$server" 2>/dev/null || true; cat "$work/server.log"; adb logcat -d -t 300 "*:W" || true' EXIT
 
 export SYNAPSE_SERVER=http://127.0.0.1:7878
-SYNAPSE_TOKEN="$("$synapse" token | sed -n 's/^admin token *//p')"
+curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$SYNAPSE_SERVER/"
+SYNAPSE_TOKEN="$(SYNAPSE_PASSWORD=check-password "$synapse" token --email check@example.com | sed -n 's/^admin token *//p')"
 export SYNAPSE_TOKEN
 join="$("$synapse" join-token)"
 
