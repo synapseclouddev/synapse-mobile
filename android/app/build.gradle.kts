@@ -33,6 +33,7 @@ android {
         create("full") {
             dimension = "edition"
             applicationIdSuffix = ".full"
+            targetSdk = providers.gradleProperty("fullTarget").getOrElse("36").toInt()
         }
     }
 
@@ -61,6 +62,7 @@ android {
 
     packaging {
         jniLibs.useLegacyPackaging = true
+        jniLibs.keepDebugSymbols += "**/libproot*.so"
     }
 
     lint {

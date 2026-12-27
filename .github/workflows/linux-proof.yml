@@ -1,0 +1,58 @@
+name: Linux proof
+
+on:
+  pull_request:
+    branches: [main]
+    paths: [android/app/src/androidTestFull/**, android/fetch-proot.sh, .github/workflows/linux-proof.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [36, 28]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          gradle-version: 9.9.4
+
+      - name: proot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf
+          android/fetch-proot.sh
+
+      - name: Build
+        working-directory: android
+        run: gradle --no-daemon -PfullTarget=${{ matrix.target }} assembleFullDebug assembleFullDebugAndroidTest
+
+      - name: Emulator access
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Pipeline, isolation and kill
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 8G
+          disable-animations: true
+          script: android/prove-linux.sh ${{ matrix.target }}
