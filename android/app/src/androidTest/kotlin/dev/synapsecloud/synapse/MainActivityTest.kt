@@ -193,6 +193,7 @@ class MainActivityTest {
         until("the badge") { shown(R.id.activity_badge) == context.getString(R.string.badge_paused) }
         assertEquals(context.getString(R.string.stop), shown(R.id.toggle).trim())
 
+        press(R.id.tab_limits)
         scenario.recreate()
         assertTrue(AgentService.running)
 
