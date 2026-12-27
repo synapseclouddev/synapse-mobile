@@ -32,6 +32,7 @@ object Agent {
         memoryMb: Int,
         keyFile: String,
         workDir: String,
+        shell: Array<String>,
     )
 
     @JvmStatic

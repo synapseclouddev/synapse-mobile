@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        style="@style/Fill"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/Heading"
+            android:text="@string/app_name"
+            android:textSize="26sp" />
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                android:id="@+id/state"
+                style="@style/Heading"
+                android:accessibilityLiveRegion="polite" />
+
+            <TextView
+                style="@style/Text"
+                android:text="@string/purpose" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <TextView
+                style="@style/Heading"
+                android:text="@string/trust" />
+
+            <TextView
+                style="@style/Text"
+                android:text="@string/trust_text" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/licenses"
+            style="@style/Fill"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/button_secondary"
+            android:minHeight="52dp"
+            android:stateListAnimator="@null"
+            android:text="@string/licenses"
+            android:textAllCaps="false"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>

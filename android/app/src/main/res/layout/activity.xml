@@ -162,14 +162,14 @@
             <LinearLayout style="@style/Half">
 
                 <TextView
+                    android:id="@+id/isolation"
                     style="@style/Heading"
-                    android:textSize="16sp"
-                    android:text="@string/isolation" />
+                    android:textSize="16sp" />
 
                 <TextView
+                    android:id="@+id/isolation_text"
                     style="@style/Text"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/isolation_text" />
+                    android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

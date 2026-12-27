@@ -5,7 +5,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 tools="$(echo "${ANDROID_NDK_HOME:?set ANDROID_NDK_HOME to an NDK r27 or newer}"/toolchains/llvm/prebuilt/*/bin)"
 found=0
 
-for library in "$root"/android/app/src/main/jniLibs/*/*.so; do
+for library in "$root"/android/{app,linux}/src/{main,full}/jniLibs/*/*.so; do
   [ -f "$library" ] || continue
   found=$((found + 1))
 

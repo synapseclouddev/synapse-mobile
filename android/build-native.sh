@@ -18,10 +18,16 @@ build() {
     "AR_$name=$tools/llvm-ar" \
     "CARGO_TARGET_$(echo "$name" | tr '[:lower:]' '[:upper:]')_LINKER=$clang" \
     "CARGO_TARGET_$(echo "$name" | tr '[:lower:]' '[:upper:]')_RUSTFLAGS=-Clink-arg=-Wl,-z,max-page-size=16384 -Clink-arg=-Wl,-z,common-page-size=16384" \
-    cargo build --release --locked --manifest-path "$root/Cargo.toml" -p synapse-mobile --target "$triple"
+    cargo build --release --locked --manifest-path "$root/Cargo.toml" -p synapse-mobile -p synapse-linux --target "$triple"
 
-  install -d "$root/android/app/src/main/jniLibs/$abi"
-  cp "$target/$triple/release/libsynapse_mobile.so" "$root/android/app/src/main/jniLibs/$abi/"
+  local built="$target/$triple/release"
+  local app="$root/android/app/src"
+  local linux="$root/android/linux/src/main/jniLibs/$abi"
+
+  install -d "$app/main/jniLibs/$abi" "$app/full/jniLibs/$abi" "$linux"
+  cp "$built/libsynapse_mobile.so" "$app/main/jniLibs/$abi/"
+  cp "$built/synapse-linux-client" "$app/full/jniLibs/$abi/libsynapse_linux_client.so"
+  cp "$built/libsynapse_linux.so" "$linux/"
 }
 
 build aarch64-linux-android arm64-v8a

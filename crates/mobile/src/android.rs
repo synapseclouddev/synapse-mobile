@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use jni::objects::{JClass, JString};
+use jni::objects::{JClass, JObjectArray, JString};
 use jni::sys::{jboolean, jint, jstring};
 use jni::JNIEnv;
 
@@ -8,6 +8,18 @@ use crate::Options;
 
 fn text(env: &mut JNIEnv, value: &JString) -> String {
     env.get_string(value).map(Into::into).unwrap_or_default()
+}
+
+fn texts(env: &mut JNIEnv, values: &JObjectArray) -> Vec<String> {
+    let count = env.get_array_length(values).unwrap_or_default();
+
+    (0..count)
+        .filter_map(|index| {
+            let value = env.get_object_array_element(values, index).ok()?;
+
+            Some(text(env, &JString::from(value)))
+        })
+        .collect()
 }
 
 #[no_mangle]
@@ -23,7 +35,10 @@ pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
     memory_mb: jint,
     key_file: JString,
     work_dir: JString,
+    shell: JObjectArray,
 ) {
+    let shell = texts(&mut env, &shell);
+
     crate::start(Options {
         server: text(&mut env, &server),
         token: text(&mut env, &token),
@@ -34,6 +49,7 @@ pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
         memory_mb: memory_mb.max(1) as u64,
         key_file: PathBuf::from(text(&mut env, &key_file)),
         work_dir: PathBuf::from(text(&mut env, &work_dir)),
+        shell,
     });
 }
 

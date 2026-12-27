@@ -78,6 +78,7 @@ jobs:
       - name: Native library
         run: |
           android/build-native.sh
+          android/build-proot.sh
           android/check-page-size.sh
 
       - name: Signing key
@@ -86,7 +87,7 @@ jobs:
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ] && [ -z "$PASSWORD" ]; then
-            message="no signing key is configured, so this APK has a temporary one and cannot update an installed app"
+            message="no signing key is configured, so the two apps have a temporary one. They cannot update installed apps and work only with each other"
             echo "::warning::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -109,9 +110,13 @@ jobs:
       - name: App
         working-directory: android
         run: |
-          gradle --no-daemon test lintStoreRelease lintFullRelease assembleRelease bundleStoreRelease
-          cp app/build/outputs/apk/store/release/app-store-release.apk "$GITHUB_WORKSPACE/Synapse-Android.apk"
+          gradle --no-daemon test lintStoreRelease lintFullRelease :linux:lintRelease assembleRelease bundleStoreRelease
+          cp app/build/outputs/apk/full/release/app-full-release.apk "$GITHUB_WORKSPACE/Synapse-Android.apk"
           cp app/build/outputs/bundle/storeRelease/app-store-release.aab "$GITHUB_WORKSPACE/Synapse-Android-Play.aab"
+          cp linux/build/outputs/apk/release/linux-release.apk "$GITHUB_WORKSPACE/Synapse-Android-Linux.apk"
+          cp proot/build/Synapse-Android-Linux-source.tar.gz "$GITHUB_WORKSPACE/"
+          ./check-store.sh app/build/outputs/apk/store/release/app-store-release.apk "$GITHUB_WORKSPACE/Synapse-Android-Play.aab"
+          ./check-pair.sh "$GITHUB_WORKSPACE/Synapse-Android.apk" "$GITHUB_WORKSPACE/Synapse-Android-Linux.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -119,6 +124,8 @@ jobs:
           path: |
             Synapse-Android.apk
             Synapse-Android-Play.aab
+            Synapse-Android-Linux.apk
+            Synapse-Android-Linux-source.tar.gz
           if-no-files-found: error
 
       - name: Server and example task
@@ -141,6 +148,7 @@ jobs:
           arch: x86_64
           target: google_apis
           ram-size: 4096M
+          disk-size: 8G
           disable-animations: true
           script: SYNAPSE_SOURCE="$GITHUB_WORKSPACE/synapse" android/test-on-emulator.sh
 
@@ -160,4 +168,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
-        run: gh release upload "$TAG" Synapse-Android.apk Synapse-Android-Play.aab --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" Synapse-Android.apk Synapse-Android-Play.aab Synapse-Android-Linux.apk Synapse-Android-Linux-source.tar.gz --clobber --repo "$GITHUB_REPOSITORY"

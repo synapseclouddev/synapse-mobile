@@ -1,6 +1,6 @@
 # Google Play
 
-The `store` flavor is the one for Google Play. It keeps the application id `dev.synapsecloud.synapse` and runs only WebAssembly. The `full` flavor, `dev.synapsecloud.synapse.full`, is not for Play. Both can be installed on one phone.
+The `store` flavor is the one for Google Play. It runs only WebAssembly. The `full` flavor, which can hand shell commands to [Synapse Linux](linux.md), and Synapse Linux itself must never be uploaded to Play. `android/check-store.sh` stops the build when a file for shell commands, the permission or the connection gets into the store flavor. Both flavors have the application id `dev.synapsecloud.synapse`, so a phone has one or the other.
 
 ## Ready in the repository
 
