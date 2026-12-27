@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="background">#0A0A0A</color>
-    <color name="accent">#4ADE80</color>
-    <color name="secondary">#A3A3A3</color>
+    <color name="surface">#141615</color>
+    <color name="surface_active">#0F1C14</color>
+    <color name="outline">#2B2E2C</color>
+    <color name="outline_active">#2A4A35</color>
+    <color name="outline_field">#6B706D</color>
+    <color name="text">#F5F5F5</color>
+    <color name="secondary">#B0B5B2</color>
+    <color name="accent">#7BE495</color>
+    <color name="on_accent">#07130B</color>
+    <color name="waiting">#F2C46D</color>
+    <color name="error">#FF9A8F</color>
+    <color name="ripple">#33FFFFFF</color>
 </resources>

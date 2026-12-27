@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/connection"
+    style="@style/Screen"
+    android:visibility="gone">
+
+    <LinearLayout
+        style="@style/Content">
+
+        <LinearLayout
+            style="@style/Row"
+            android:minHeight="72dp">
+
+            <TextView
+                style="@style/Title"
+                android:text="@string/connection" />
+
+            <TextView
+                android:id="@+id/connection_badge"
+                style="@style/Badge" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Card"
+            android:layout_marginTop="0dp">
+
+            <TextView
+                style="@style/Heading"
+                android:text="@string/cluster" />
+
+            <TextView
+                style="@style/Label"
+                android:labelFor="@id/server"
+                android:text="@string/server" />
+
+            <LinearLayout
+                style="@style/Box">
+
+                <EditText
+                    android:id="@+id/server"
+                    style="@style/Field"
+                    android:inputType="textUri"
+                    android:hint="@string/server_hint" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/server_error"
+                style="@style/Problem" />
+
+            <TextView
+                style="@style/Label"
+                android:labelFor="@id/token"
+                android:text="@string/token" />
+
+            <LinearLayout
+                style="@style/Box">
+
+                <EditText
+                    android:id="@+id/token"
+                    style="@style/Field"
+                    android:inputType="textPassword"
+                    android:hint="@string/token_hint" />
+
+                <ImageButton
+                    android:id="@+id/reveal"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/show_token"
+                    android:src="@drawable/eye" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/token_error"
+                style="@style/Problem" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/Card">
+
+            <TextView
+                style="@style/Heading"
+                android:text="@string/device" />
+
+            <TextView
+                style="@style/Label"
+                android:labelFor="@id/name"
+                android:text="@string/name" />
+
+            <LinearLayout
+                style="@style/Box">
+
+                <EditText
+                    android:id="@+id/name"
+                    style="@style/Field"
+                    android:inputType="text" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/name_error"
+                style="@style/Problem" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/connection_locked"
+            style="@style/Notice"
+            android:text="@string/connection_locked" />
+    </LinearLayout>
+</ScrollView>
