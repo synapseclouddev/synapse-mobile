@@ -1,162 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/screens"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:focusableInTouchMode="true"
+        android:importantForAccessibility="no">
+
+        <include layout="@layout/activity" />
+
+        <include layout="@layout/connection" />
+
+        <include layout="@layout/limits" />
+    </FrameLayout>
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:id="@+id/navigation"
+        style="@style/Fill"
+        android:orientation="vertical">
 
-        <TextView
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/app_name"
-            android:textSize="24sp" />
+            android:layout_height="1dp"
+            android:background="@color/outline" />
 
-        <TextView
-            style="@style/Label"
-            android:text="@string/intro" />
+        <RadioGroup
+            android:id="@+id/tabs"
+            style="@style/Fill"
+            android:checkedButton="@+id/tab_activity"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/status"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:accessibilityLiveRegion="polite"
-            android:textColor="@color/accent"
-            android:textSize="16sp" />
+            <RadioButton
+                android:id="@+id/tab_activity"
+                style="@style/Tab"
+                android:drawableTop="@drawable/tab_home"
+                android:text="@string/tab_activity" />
 
-        <Button
-            android:id="@+id/toggle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:minHeight="48dp" />
+            <RadioButton
+                android:id="@+id/tab_connection"
+                style="@style/Tab"
+                android:drawableTop="@drawable/tab_server"
+                android:text="@string/tab_connection" />
 
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/server"
-            android:text="@string/server" />
-
-        <EditText
-            android:id="@+id/server"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="textUri"
-            android:hint="@string/server_hint" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/token"
-            android:text="@string/token" />
-
-        <EditText
-            android:id="@+id/token"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="textPassword"
-            android:hint="@string/token_hint" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/name"
-            android:text="@string/name" />
-
-        <EditText
-            android:id="@+id/name"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="text" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/concurrency"
-            android:text="@string/concurrency" />
-
-        <EditText
-            android:id="@+id/concurrency"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="number" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/memory"
-            android:text="@string/memory" />
-
-        <EditText
-            android:id="@+id/memory"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="number" />
-
-        <TextView
-            style="@style/Label"
-            android:layout_marginTop="24dp"
-            android:accessibilityHeading="true"
-            android:text="@string/rules"
-            android:textSize="18sp" />
-
-        <Switch
-            android:id="@+id/charging"
-            style="@style/Rule"
-            android:text="@string/charging" />
-
-        <Switch
-            android:id="@+id/wifi"
-            style="@style/Rule"
-            android:text="@string/wifi" />
-
-        <Switch
-            android:id="@+id/screen_off"
-            style="@style/Rule"
-            android:text="@string/screen_off" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/battery"
-            android:text="@string/battery" />
-
-        <EditText
-            android:id="@+id/battery"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="number" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/temperature"
-            android:text="@string/temperature" />
-
-        <EditText
-            android:id="@+id/temperature"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="number" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/start_hour"
-            android:text="@string/start_hour" />
-
-        <EditText
-            android:id="@+id/start_hour"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="number" />
-
-        <TextView
-            style="@style/Label"
-            android:labelFor="@id/end_hour"
-            android:text="@string/end_hour" />
-
-        <EditText
-            android:id="@+id/end_hour"
-            style="@style/Field"
-            android:importantForAutofill="no"
-            android:inputType="number" />
+            <RadioButton
+                android:id="@+id/tab_limits"
+                style="@style/Tab"
+                android:drawableTop="@drawable/tab_sliders"
+                android:text="@string/tab_limits" />
+        </RadioGroup>
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

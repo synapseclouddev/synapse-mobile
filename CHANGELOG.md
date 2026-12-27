@@ -1,0 +1,23 @@
+# Changelog
+
+## v0.12.0 — 2026-12-27
+
+### Breaking Changes
+- rename the application identifiers to dev.synapsecloud.synapse (#155)
+- **server:** give each cluster an owner with an email and a password (#134) (#139)
+- **agent:** always run shell commands (#119)
+
+### Features
+- build and release the Android app from this repository (#1) (#2)
+- let jobs avoid nodes and nodes refuse jobs (#96) (#105)
+- **android:** run the agent on a phone under battery, heat and network rules (#38)
+
+### Bug Fixes
+- **android:** keep a paused phone in the list of nodes (#136) (#137)
+
+### Docs
+- add Apache-2.0 license and fix stale security and CLI docs (#10)
+
+### Chores
+- point the repository back at actionplatform (#125) (#126)
+- point the repository at dotflow-io (#110)

@@ -209,31 +209,26 @@ class AgentService : Service() {
             context.stopService(Intent(context, AgentService::class.java))
         }
 
-        /** What the agent is doing, for the screen and the notification. */
+        fun worker(context: Context) = Worker.of(Settings.load(context).enabled, running, blocked, Agent::read)
+
+        /** What the agent is doing, for the notification. */
         fun describe(context: Context): String {
-            val reason = blocked
+            val worker = worker(context)
+            val status = worker.status
 
-            if (!running) {
-                return context.getString(R.string.stopped)
+            return when (worker.phase) {
+                Phase.STOPPED, Phase.STARTING -> context.getString(worker.phase.badge)
+                Phase.PAUSED -> context.getString(R.string.paused, context.getString(worker.blocked!!.text))
+                Phase.JOINING -> context.getString(R.string.joining, status.message)
+
+                Phase.WAITING, Phase.RUNNING -> context.getString(
+                    R.string.working,
+                    status.running,
+                    status.completed,
+                    status.failed,
+                    status.message,
+                )
             }
-
-            if (reason != null) {
-                return context.getString(R.string.paused, context.getString(reason.text))
-            }
-
-            val status = Agent.read()
-
-            if (!status.joined) {
-                return context.getString(R.string.joining, status.message)
-            }
-
-            return context.getString(
-                R.string.working,
-                status.running,
-                status.completed,
-                status.failed,
-                status.message,
-            )
         }
     }
 }
