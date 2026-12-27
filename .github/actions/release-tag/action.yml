@@ -1,0 +1,36 @@
+name: Release tag
+description: Validates a release version and gives its tag and ref
+inputs:
+  version:
+    description: Release version, X.Y.Z or a tag of the prefix
+    required: true
+  prefix:
+    description: Start of the tags of a component, such as client/
+    required: false
+    default: ""
+outputs:
+  tag:
+    description: vX.Y.Z after the prefix
+    value: ${{ steps.tag.outputs.tag }}
+  version:
+    description: X.Y.Z
+    value: ${{ steps.tag.outputs.version }}
+  ref:
+    description: refs/tags/ and the tag
+    value: ${{ steps.tag.outputs.ref }}
+runs:
+  using: composite
+  steps:
+    - id: tag
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        PREFIX: ${{ inputs.prefix }}
+      run: |
+        number="${VERSION#"$PREFIX"}"
+        number="${number#v}"
+        tag="${PREFIX}v$number"
+        [[ "$number" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "::error::not a release version"; exit 1; }
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        echo "version=$number" >> "$GITHUB_OUTPUT"
+        echo "ref=refs/tags/$tag" >> "$GITHUB_OUTPUT"

@@ -1,51 +1,53 @@
+//! The agent as each mobile app uses it: one at a time, started paused.
+
+#[cfg(target_os = "android")]
+mod android;
+
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 
-use jni::objects::{JClass, JString};
-use jni::sys::{jboolean, jint, jstring};
-use jni::JNIEnv;
 use serde_json::json;
 use synapse_agent::{Config, Control};
 
 static RUNNING: Mutex<Option<Arc<Control>>> = Mutex::new(None);
 
+pub struct Options {
+    pub server: String,
+    pub token: String,
+    pub name: String,
+    pub concurrency: usize,
+    pub memory_mb: u64,
+    pub key_file: PathBuf,
+    pub work_dir: PathBuf,
+}
+
 fn running() -> MutexGuard<'static, Option<Arc<Control>>> {
     RUNNING.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-fn text(env: &mut JNIEnv, value: &JString) -> String {
-    env.get_string(value).map(Into::into).unwrap_or_default()
-}
-
-#[no_mangle]
-pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
-    mut env: JNIEnv,
-    _class: JClass,
-    server: JString,
-    token: JString,
-    name: JString,
-    concurrency: jint,
-    memory_mb: jint,
-    key_file: JString,
-    work_dir: JString,
-) {
-    let control = Arc::new(Control::default());
-    control.set_paused(true);
-
-    let config = Config {
-        server: text(&mut env, &server),
-        token: text(&mut env, &token),
-        name: Some(text(&mut env, &name)),
-        concurrency: Some(concurrency.max(1) as usize),
+fn config(options: Options, control: Arc<Control>) -> Config {
+    Config {
+        server: options.server,
+        token: options.token,
+        name: Some(options.name),
+        concurrency: Some(options.concurrency.max(1)),
         wasm_only: true,
         labels: vec!["mobile".into()],
         taints: Vec::new(),
-        key_file: Some(PathBuf::from(text(&mut env, &key_file))),
-        work_dir: Some(PathBuf::from(text(&mut env, &work_dir))),
-        memory_mb: Some(memory_mb.max(1) as u64),
-        control: control.clone(),
-    };
+        key_file: Some(options.key_file),
+        work_dir: Some(options.work_dir),
+        memory_mb: Some(options.memory_mb.max(1)),
+        control,
+    }
+}
+
+/// Starts an agent in place of the one that runs. It takes no task until `set_paused(false)`.
+pub fn start(options: Options) {
+    let control = Arc::new(Control::default());
+    control.set_paused(true);
+
+    let config = config(options, control.clone());
 
     if let Some(previous) = running().replace(control.clone()) {
         previous.stop();
@@ -58,31 +60,72 @@ pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_start(
     });
 }
 
-#[no_mangle]
-pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_setPaused(_env: JNIEnv, _class: JClass, paused: jboolean) {
+pub fn set_paused(paused: bool) {
     if let Some(control) = running().as_ref() {
-        control.set_paused(paused != 0);
+        control.set_paused(paused);
     }
 }
 
-#[no_mangle]
-pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_stop(_env: JNIEnv, _class: JClass) {
+pub fn stop() {
     if let Some(control) = running().take() {
         control.stop();
     }
 }
 
-#[no_mangle]
-pub extern "system" fn Java_dev_synapsecloud_synapse_Agent_status(env: JNIEnv, _class: JClass) -> jstring {
+/// The state of the agent as JSON. Without an agent, every value is empty.
+pub fn status() -> String {
     let status = running().as_ref().map(|control| control.status()).unwrap_or_default();
 
-    let text = json!({
+    json!({
         "joined": status.joined,
         "running": status.running,
         "completed": status.completed,
         "failed": status.failed,
         "message": status.message,
-    });
+    })
+    .to_string()
+}
 
-    env.new_string(text.to_string()).map_or(std::ptr::null_mut(), |text| text.into_raw())
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn options(token: &str) -> Options {
+        Options {
+            server: "http://127.0.0.1:9".into(),
+            token: token.into(),
+            name: "phone".into(),
+            concurrency: 0,
+            memory_mb: 0,
+            key_file: "node.key".into(),
+            work_dir: "work".into(),
+        }
+    }
+
+    #[test]
+    fn a_phone_runs_only_webassembly_and_shares_at_least_one_task_and_megabyte() {
+        let config = config(options("token"), Arc::default());
+
+        assert!(config.wasm_only);
+        assert_eq!(config.labels, ["mobile"]);
+        assert_eq!(config.concurrency, Some(1));
+        assert_eq!(config.memory_mb, Some(1));
+    }
+
+    #[test]
+    fn a_refused_start_shows_in_the_status_until_the_stop() {
+        start(options("not a token"));
+
+        let failed = (0..100).any(|_| {
+            thread::sleep(std::time::Duration::from_millis(20));
+
+            status().contains("not a cluster token")
+        });
+
+        assert!(failed, "{}", status());
+
+        stop();
+
+        assert!(status().contains("\"message\":\"\""));
+    }
 }

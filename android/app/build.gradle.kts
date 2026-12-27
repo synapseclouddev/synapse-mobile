@@ -3,7 +3,7 @@ plugins {
 }
 
 val release = Regex("""(?m)^version = "((\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?)"""")
-    .find(rootDir.resolve("../../Cargo.toml").readText())!!
+    .find(rootDir.resolve("../Cargo.toml").readText())!!
     .groupValues
 
 val candidate = release[5].toIntOrNull() ?: 99
@@ -17,10 +17,23 @@ android {
     defaultConfig {
         applicationId = "dev.synapsecloud.synapse"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionName = release[1]
         versionCode = (release[2].toInt() * 1_000_000 + release[3].toInt() * 1_000 + release[4].toInt()) * 100 + candidate
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions += "edition"
+
+    productFlavors {
+        create("store") {
+            dimension = "edition"
+        }
+
+        create("full") {
+            dimension = "edition"
+            applicationIdSuffix = ".full"
+        }
     }
 
     signingConfigs {

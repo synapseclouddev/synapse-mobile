@@ -13,7 +13,7 @@ data class Status(
 /** The native agent. It starts paused and ends with the process. */
 object Agent {
     val supported: Boolean = try {
-        System.loadLibrary("synapse_android")
+        System.loadLibrary("synapse_mobile")
         true
     } catch (_: UnsatisfiedLinkError) {
         false

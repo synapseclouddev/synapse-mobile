@@ -4,7 +4,7 @@ An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under
 
 ## Installing
 
-The app is not in a store. From the first release that has it, download `Synapse-Android.apk` from the [releases](https://github.com/synapseclouddev/synapse/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
+The app is not in a store. Download `Synapse-Android.apk` from the [releases](https://github.com/synapseclouddev/synapse-mobile/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
 
 Until a signing key is [configured](#signing-key), every build has a temporary one. Android then refuses to install a new version over the old: uninstall first. The phone gets a new node key and you have to enter the settings again.
 
@@ -57,15 +57,22 @@ The app lets the phone sleep and wakes it every 15 minutes, or a little later, t
 
 ## Building
 
-The APK is built by the **Android** workflow. On a pull request the workflow builds it, runs the tests, joins a real server from an emulator and keeps the APK as an artifact of the run. Dispatched with a release version, it does the same from the release tag and attaches `Synapse-Android.apk` to that release.
+The APK is built by the **Android** workflow. On a pull request the workflow builds it, runs the tests, joins a real server from an emulator and keeps the APK as an artifact of the run. Dispatched with a release version, it does the same from the release tag and attaches `Synapse-Android.apk` and `Synapse-Android-Play.aab` to that release. The server of that test comes from the tag of `synapse` that `Cargo.toml` names.
 
 To build on your own machine you need the Android SDK, NDK r27 or newer, JDK 17 or newer and Gradle 9.9:
 
 ```bash
 export ANDROID_NDK_HOME=/path/to/ndk
-apps/android/build-native.sh
-cd apps/android && gradle assembleDebug
+android/build-native.sh
+cd android && gradle assembleStoreDebug
 ```
+
+### Flavors
+
+| Flavor | Application id | Use |
+|---|---|---|
+| `store` | `dev.synapsecloud.synapse` | The published app, also ready for [Google Play](play-store.md) |
+| `full` | `dev.synapsecloud.synapse.full` | Place of the version that will run shell commands. It does the same as `store` today and is not published |
 
 ### Signing key
 
@@ -80,4 +87,4 @@ Store the second output as the repository secret `ANDROID_KEYSTORE_BASE64` and t
 
 ## Not verified
 
-The app was tested on an emulator (Android 15, x86_64) only. Behaviour on physical phones, battery use, heat, sleep and the battery managers that some brands add have not been measured. Wasmtime treats Android on ARM as a [tier 3](runtime-and-sandbox.md#platform-support) platform.
+The app was tested on an emulator (Android 15, x86_64) only. Behaviour on physical phones, battery use, heat, sleep and the battery managers that some brands add have not been measured. Wasmtime treats Android on ARM as a [tier 3](https://github.com/synapseclouddev/synapse/blob/master/docs/runtime-and-sandbox.md#platform-support) platform.
