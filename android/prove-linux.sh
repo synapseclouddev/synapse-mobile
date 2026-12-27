@@ -5,5 +5,5 @@ trap 'adb logcat -d -s LinuxTest:I | cut -c1-240; adb logcat -d | grep -E "avc: 
 
 adb logcat -G 16M
 cd "$(dirname "$0")"
-gradle --no-daemon "-PfullTarget=$1" connectedFullDebugAndroidTest \
+gradle --no-daemon connectedFullDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=dev.synapsecloud.synapse.LinuxTest

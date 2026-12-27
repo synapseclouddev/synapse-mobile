@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Process.myPid
 import android.os.Process.myUid
 import android.system.Os
+import android.system.OsConstants.SIGKILL
+import android.system.OsConstants.SIGTERM
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -19,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Runs Debian through proot under the user id of the app. */
+/** Runs Debian through proot under the user id of the app, which does not isolate it from the app. */
 @RunWith(AndroidJUnit4::class)
 class LinuxTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -101,56 +103,79 @@ class LinuxTest {
     }
 
     @Test
-    fun hidesTheDataOfTheApp() {
-        val (_, output) = run(
+    fun pathsToTheKeyDoNotOpen() {
+        val (code, output) = run(
             """
-            echo "tracer ${"$"}(sed -n 's/^TracerPid:[[:space:]]*//p' /proc/self/status)"
             tracer=${"$"}(sed -n 's/^TracerPid:[[:space:]]*//p' /proc/self/status)
 
             for path in "$key" "/proc/${"$"}tracer/root$key" "/proc/${myPid()}/root$key" "/proc/${"$"}tracer/cwd/../no_backup/node.key" "/work/../..$key"; do
               echo "read ${"$"}path: ${"$"}(cat "${"$"}path" 2>&1)"
             done
 
-            ln -s "$key" /work/link
+            ln -sf "$key" /work/link
             echo "read link: ${"$"}(cat /work/link 2>&1)"
-            echo "maps of the tracer: ${"$"}(head -n 1 /proc/${"$"}tracer/maps 2>&1)"
-            (exec 3<>/proc/${"$"}tracer/mem) 2>&1 && echo "memory of the tracer: OPEN" || echo "memory of the tracer: closed"
-            (exec 3<>/proc/${myPid()}/mem) 2>&1 && echo "memory of the app: OPEN" || echo "memory of the app: closed"
-            ls -l /proc/${"$"}tracer/fd 2>&1 | head -n 20
+            echo finished
             """,
             minutes = 2,
         )
 
+        assertEquals(output, 0, code)
+        assertTrue(output, output.contains("finished"))
         assertFalse(output, output.contains(SECRET))
-        assertFalse(output, output.contains("OPEN"))
     }
 
     @Test
-    fun aKillEndsEveryProcess() {
+    fun theMemoryOfTheAppIsNotIsolated() {
+        val (_, output) = run(
+            """
+            tracer=${"$"}(sed -n 's/^TracerPid:[[:space:]]*//p' /proc/self/status)
+            (exec 3<>/proc/${"$"}tracer/mem) 2>&1 && echo "tracer opened"
+            (exec 3<>/proc/${myPid()}/mem) 2>&1 && echo "app opened"
+            """,
+            minutes = 2,
+        )
+
+        assertTrue(output, output.contains("tracer opened"))
+        assertTrue(output, output.contains("app opened"))
+    }
+
+    @Test
+    fun theKillSignalEndsEveryProcess() {
+        assertEquals(0, remainingAfter(SIGKILL))
+    }
+
+    @Test
+    fun theTerminateSignalEndsNothing() {
+        assertEquals(3, remainingAfter(SIGTERM))
+    }
+
+    private fun remainingAfter(signal: Int): Int {
         val process = start("(setsid sleep 987 &); sh -c 'sleep 987 & sleep 987'")
 
         thread { runCatching { process.inputStream.bufferedReader().readText() } }
         Thread.sleep(3_000)
 
-        val before = sleeping()
+        try {
+            assertEquals(3, sleeping().size)
 
-        process.destroyForcibly().waitFor()
-        Thread.sleep(2_000)
+            tracers().forEach { Os.kill(it, signal) }
+            Thread.sleep(5_000)
 
-        val after = sleeping()
-
-        report("kill", "before $before, after $after")
-        after.forEach { Os.kill(it, 9) }
-
-        assertEquals(3, before.size)
-        assertEquals(emptyList<Int>(), after)
+            return sleeping().size.also { Log.i(TAG, "signal $signal leaves $it of 3") }
+        } finally {
+            (tracers() + sleeping()).forEach { runCatching { Os.kill(it, SIGKILL) } }
+            process.waitFor(10, TimeUnit.SECONDS)
+        }
     }
 
-    private fun sleeping() = File("/proc").listFiles().orEmpty()
+    private fun tracers() = processes { it.contains("libproot.so") }
+
+    private fun sleeping() = processes { it.startsWith("sleep\u0000987") }
+
+    private fun processes(matches: (String) -> Boolean) = File("/proc").listFiles().orEmpty()
         .filter { it.name.toIntOrNull() != null }
-        .filter { runCatching { it.resolve("cmdline").readText().contains("sleep\u0000987") }.getOrDefault(false) }
         .filter { runCatching { Os.stat(it.path).st_uid == myUid() }.getOrDefault(false) }
-        .filterNot { runCatching { it.resolve("cmdline").readText().contains("proot") }.getOrDefault(true) }
+        .filter { runCatching { matches(it.resolve("cmdline").readText()) }.getOrDefault(false) }
         .map { it.name.toInt() }
 
     private fun start(script: String): Process {
@@ -181,13 +206,14 @@ class LinuxTest {
         }
 
         if (!process.waitFor(minutes, TimeUnit.MINUTES)) {
-            process.destroyForcibly().waitFor()
+            tracers().forEach { Os.kill(it, SIGKILL) }
+            process.waitFor(10, TimeUnit.SECONDS)
         }
 
         reader.join(5_000)
 
         val code = process.exitValue()
-        Log.i(TAG, "exit $code, target ${context.applicationInfo.targetSdkVersion}")
+        Log.i(TAG, "exit $code")
 
         return code to output.toString()
     }

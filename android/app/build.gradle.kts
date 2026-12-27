@@ -33,7 +33,6 @@ android {
         create("full") {
             dimension = "edition"
             applicationIdSuffix = ".full"
-            targetSdk = providers.gradleProperty("fullTarget").getOrElse("36").toInt()
         }
     }
 
