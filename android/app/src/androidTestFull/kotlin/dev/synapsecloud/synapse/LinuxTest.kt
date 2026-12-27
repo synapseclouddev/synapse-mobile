@@ -129,7 +129,7 @@ class LinuxTest {
     fun aKillEndsEveryProcess() {
         val process = start("(setsid sleep 987 &); sh -c 'sleep 987 & sleep 987'")
 
-        thread { process.inputStream.bufferedReader().readText() }
+        thread { runCatching { process.inputStream.bufferedReader().readText() } }
         Thread.sleep(3_000)
 
         val before = sleeping()
@@ -150,7 +150,7 @@ class LinuxTest {
         .filter { it.name.toIntOrNull() != null }
         .filter { runCatching { it.resolve("cmdline").readText().contains("sleep\u0000987") }.getOrDefault(false) }
         .filter { runCatching { Os.stat(it.path).st_uid == myUid() }.getOrDefault(false) }
-        .filterNot { it.resolve("cmdline").readText().contains("proot") }
+        .filterNot { runCatching { it.resolve("cmdline").readText().contains("proot") }.getOrDefault(true) }
         .map { it.name.toInt() }
 
     private fun start(script: String): Process {
