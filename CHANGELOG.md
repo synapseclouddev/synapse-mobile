@@ -3,6 +3,7 @@
 ## v0.13.0 — 2026-12-27
 
 ### Features
+- keep one node for each phone and stop when the cluster removes it (#8) (#10)
 - split the Android screen into Activity, Connection and Limits (#6) (#7)
 
 ## v0.12.0 — 2026-12-27
