@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/mobile"]
+
+[workspace.package]
+edition = "2021"
+version = "0.11.1"
+license = "Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+synapse-agent = { git = "https://github.com/synapseclouddev/synapse.git", tag = "v0.11.1" }

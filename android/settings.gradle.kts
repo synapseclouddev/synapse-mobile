@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "synapse-android"
+rootProject.name = "synapse-mobile"
 include(":app")
