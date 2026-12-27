@@ -61,6 +61,7 @@ android {
 
     packaging {
         jniLibs.useLegacyPackaging = true
+        jniLibs.keepDebugSymbols += "**/libproot*.so"
     }
 
     lint {
