@@ -10,3 +10,6 @@ publish = false
 
 [workspace.dependencies]
 synapse-agent = { git = "https://github.com/synapseclouddev/synapse.git", tag = "v0.17.0" }
+
+[profile.release]
+strip = true
