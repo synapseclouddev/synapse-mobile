@@ -13,3 +13,5 @@ synapse-agent = { git = "https://github.com/synapseclouddev/synapse.git", tag = 
 
 [profile.release]
 strip = true
+lto = true
+codegen-units = 1
