@@ -1,8 +1,10 @@
 package dev.synapsecloud.synapse.notices
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -17,16 +19,52 @@ open class LicensesActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val built = assets.open("open-source-notices.txt").bufferedReader().use { it.readText() }
-        val paragraphs = "${first()}\n\n$built".split(Regex("\\n\\s*\\n")).filter(String::isNotBlank)
+        val section = intent.getIntExtra(SECTION, NONE)
         val list = ListView(this)
 
-        list.adapter = Paragraphs(paragraphs)
-        list.divider = null
-        list.selector = getDrawable(android.R.color.transparent)
+        if (section == NONE) {
+            showIndex(list)
+        } else {
+            showText(list, sections()[section])
+        }
 
         setContentView(list)
         keepClearOfTheSystem(list)
+    }
+
+    private fun sections(): List<String> {
+        val built = assets.open("open-source-notices.txt").bufferedReader().use { it.readText() }
+        val added = first().takeIf(String::isNotBlank)?.let { "PRoot and talloc\n\n$it" }
+
+        return listOfNotNull(added) + built.split('\u001e').filter(String::isNotBlank)
+    }
+
+    private fun showIndex(list: ListView) {
+        val names = sections().map { it.substringBefore("\n\n").replace("\n", ", ") }
+
+        list.adapter = Names(names)
+        list.setOnItemClickListener { _, _, position, _ ->
+            startActivity(Intent(this, javaClass).putExtra(SECTION, position))
+        }
+    }
+
+    private fun showText(list: ListView, section: String) {
+        list.adapter = Paragraphs(section.split(Regex("\\n\\s*\\n")).filter(String::isNotBlank))
+        list.divider = null
+        list.selector = getDrawable(android.R.color.transparent)
+    }
+
+    private inner class Names(names: List<String>) :
+        ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, names) {
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = super.getView(position, convertView, parent) as TextView
+
+            view.textSize = 14f
+            view.maxLines = 2
+            view.ellipsize = TextUtils.TruncateAt.END
+
+            return view
+        }
     }
 
     private inner class Paragraphs(paragraphs: List<String>) :
@@ -41,6 +79,11 @@ open class LicensesActivity : Activity() {
 
             return view
         }
+    }
+
+    private companion object {
+        const val SECTION = "section"
+        const val NONE = -1
     }
 
     @Suppress("DEPRECATION")

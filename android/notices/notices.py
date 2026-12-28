@@ -195,7 +195,7 @@ def main():
     sections = ["\n".join(titles) + "\n\n" + text for text, titles in users.items()]
 
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    arguments.output.write_text("\n\n\n".join(sections) + "\n", encoding="utf-8")
+    arguments.output.write_text("\x1e".join(sections) + "\n", encoding="utf-8")
     print(f"notices of {len(components)} components: {arguments.output}")
 
 
