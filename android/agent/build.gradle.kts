@@ -1,0 +1,31 @@
+plugins {
+    id("com.android.library")
+}
+
+android {
+    namespace = "dev.synapsecloud.synapse"
+    compileSdk = 36
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = true
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}

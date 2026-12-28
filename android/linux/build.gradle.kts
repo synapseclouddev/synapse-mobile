@@ -14,6 +14,7 @@ android {
         targetSdk = 36
         versionName = rootProject.extra["release"] as String
         versionCode = rootProject.extra["number"] as Int
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -34,14 +35,9 @@ android {
         }
     }
 
-    buildFeatures {
-        aidl = true
-    }
-
     sourceSets {
-        named("main") {
-            aidl.directories.add("../aidl")
-            kotlin.directories.add("../notices/kotlin")
+        named("androidTest") {
+            kotlin.directories.add("../tests/kotlin")
         }
     }
 
@@ -58,4 +54,11 @@ android {
     lint {
         abortOnError = true
     }
+}
+
+dependencies {
+    implementation(project(":agent"))
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }

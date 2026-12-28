@@ -87,7 +87,7 @@ jobs:
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE" ] && [ -z "$PASSWORD" ]; then
-            message="no signing key is configured, so the two apps have a temporary one. They cannot update installed apps and work only with each other"
+            message="no signing key is configured, so the two apps have a temporary one and cannot update installed apps"
             echo "::warning::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -110,13 +110,12 @@ jobs:
       - name: App
         working-directory: android
         run: |
-          gradle --no-daemon test lintStoreRelease lintFullRelease :linux:lintRelease assembleRelease bundleStoreRelease
-          cp app/build/outputs/apk/full/release/app-full-release.apk "$GITHUB_WORKSPACE/Synapse-Android.apk"
-          cp app/build/outputs/bundle/storeRelease/app-store-release.aab "$GITHUB_WORKSPACE/Synapse-Android-Play.aab"
+          gradle --no-daemon test lintRelease assembleRelease :app:bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Synapse-Android.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/Synapse-Android-Play.aab"
           cp linux/build/outputs/apk/release/linux-release.apk "$GITHUB_WORKSPACE/Synapse-Android-Linux.apk"
           cp proot/build/Synapse-Android-Linux-source.tar.gz "$GITHUB_WORKSPACE/"
-          ./check-store.sh app/build/outputs/apk/store/release/app-store-release.apk "$GITHUB_WORKSPACE/Synapse-Android-Play.aab"
-          ./check-pair.sh "$GITHUB_WORKSPACE/Synapse-Android.apk" "$GITHUB_WORKSPACE/Synapse-Android-Linux.apk"
+          ./check-store.sh "$GITHUB_WORKSPACE/Synapse-Android.apk" "$GITHUB_WORKSPACE/Synapse-Android-Play.aab"
 
       - uses: actions/upload-artifact@v4
         with:

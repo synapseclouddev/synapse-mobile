@@ -8,7 +8,7 @@ synapse="$source/target/debug/synapse"
 
 HOME="$work" "$synapse" server --bind 127.0.0.1:7878 > "$work/server.log" 2>&1 &
 server=$!
-trap 'kill "$server" ${revoker:-} ${sender:-} 2>/dev/null || true; cat "$work/server.log"; grep -rhA8 "<failure" "$root/android/app/build/outputs/androidTest-results" || true; cat "$work/linux.log" || true; adb logcat -d -t 300 "*:W" || true' EXIT
+trap 'kill "$server" ${revoker:-} ${sender:-} ${submit:-} ${beside:-} 2>/dev/null || true; cat "$work/server.log"; cat "$work/linux.log" || true; adb logcat -d -t 300 "*:W" || true' EXIT
 
 export SYNAPSE_SERVER=http://127.0.0.1:7878
 curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$SYNAPSE_SERVER/"
@@ -17,32 +17,30 @@ export SYNAPSE_TOKEN
 join="$("$synapse" join-token)"
 
 "$synapse" gen-images --out "$work/in" --count 4
-"$synapse" submit \
-  --module "$source/examples/image-resize/target/wasm32-wasip1/release/image-resize.wasm" \
-  --input "$work/in" --out "$work/out" --batch 2 &
-submit=$!
+
+nodes() {
+  curl -fsS -H "Authorization: Bearer $SYNAPSE_TOKEN" "$SYNAPSE_SERVER/v1/nodes"
+}
+
+submit() {
+  "$synapse" submit \
+    --module "$source/examples/image-resize/target/wasm32-wasip1/release/image-resize.wasm" \
+    --input "$work/in" --out "$work/$1" --batch 2
+}
+
+resized() {
+  [ "$(find "$work/$1" -name '*.png' | wc -l)" -eq 4 ]
+}
 
 revoke() {
-  local nodes="$SYNAPSE_SERVER/v1/nodes"
   local reports='.[] | select(.name == "revoke-me") | .usage | select(.memory_total_mb > 0 and .disk_total_mb > 0 and .on_battery != null)'
 
-  until curl -fsS -H "Authorization: Bearer $SYNAPSE_TOKEN" "$nodes" | jq -ce "$reports"; do
+  until nodes | jq -ce "$reports"; do
     sleep 2
   done
 
   "$synapse" revoke "$("$synapse" nodes | awk '$3 == "revoke-me" { print $2 }')"
 }
-
-revoke &
-revoker=$!
-
-cd "$root/android"
-gradle --no-daemon connectedStoreDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.server=http://10.0.2.2:7878 \
-  "-Pandroid.testInstrumentationRunnerArguments.token=$join"
-
-wait "$submit"
-[ "$(find "$work/out" -name '*.png' | wc -l)" -eq 4 ]
 
 pipeline='set -e
 . /etc/os-release
@@ -61,23 +59,60 @@ send() {
   done
 }
 
+instrument() {
+  local package="$1" tests="$2" log
+
+  log="$(mktemp "$work/tests.XXXXXX")"
+
+  adb shell am instrument -w \
+    -e class "$tests" -e server http://10.0.2.2:7878 -e token "$join" \
+    "$package.test/androidx.test.runner.AndroidJUnitRunner" | tee "$log"
+
+  grep -q "^OK (" "$log"
+}
+
+synapse_app=dev.synapsecloud.synapse
+linux_app=dev.synapsecloud.synapse.linux
+
+cd "$root/android"
+gradle --no-daemon :linux:installDebug :linux:installDebugAndroidTest
+[ "$(adb shell pm list packages "$synapse_app" | tr -d '\r' | grep -cx "package:$synapse_app")" -eq 0 ]
+
 send &
 sender=$!
-
-gradle --no-daemon :app:installFullDebug
-gradle --no-daemon :linux:installDebug
-
-permission=dev.synapsecloud.synapse.permission.RUN
-
-[ "$(adb shell dumpsys package dev.synapsecloud.synapse | grep -c "$permission: granted=true")" -ge 1 ]
-adb shell am start-service -n dev.synapsecloud.synapse.linux/.CommandService 2>&1 | tee "$work/refused.log" || true
-grep -q "$permission" "$work/refused.log"
-
-gradle --no-daemon connectedFullDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=dev.synapsecloud.synapse.LinuxTest \
-  -Pandroid.testInstrumentationRunnerArguments.server=http://10.0.2.2:7878 \
-  "-Pandroid.testInstrumentationRunnerArguments.token=$join"
-
+instrument "$linux_app" "$linux_app.LinuxTest"
 wait "$sender"
 grep -q "system debian" "$work/linux.log"
 grep -q "1 passed" "$work/linux.log"
+
+submit linux &
+submit=$!
+instrument "$linux_app" "$synapse_app.AgentTest#obeysTheRulesAndRunsTheJob"
+wait "$submit"
+resized linux
+instrument "$linux_app" "$synapse_app.MainActivityTest"
+
+gradle --no-daemon :app:installDebug :app:installDebugAndroidTest
+
+submit synapse &
+submit=$!
+revoke &
+revoker=$!
+instrument "$synapse_app" "$synapse_app.AgentTest,$synapse_app.MainActivityTest"
+wait "$submit"
+resized synapse
+
+instrument "$linux_app" "$synapse_app.PairTest" &
+beside=$!
+instrument "$synapse_app" "$synapse_app.PairTest" &
+submit=$!
+
+for _ in $(seq 60); do
+  together="$(nodes | jq --arg one "$synapse_app" --arg other "$linux_app" '[.[] | select(.name == $one or .name == $other) | .name] | unique | length')"
+  [ "$together" -eq 2 ] && break
+  sleep 1
+done
+
+[ "$together" -eq 2 ]
+wait "$beside"
+wait "$submit"
