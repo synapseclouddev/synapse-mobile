@@ -1,6 +1,6 @@
 # Android agent
 
-An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under rules about battery, temperature and network that the owner of the phone sets. It works on 64-bit ARM phones and x86_64 emulators. To run shell commands too, use the other app, [Synapse Linux](linux.md), which has the same screens and rules.
+An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under rules about battery, temperature and network that the owner of the phone sets. It works on 64-bit ARM phones. The files of a release have no x86_64 libraries, so for an x86_64 emulator [build the app](#building). To run shell commands too, use the other app, [Synapse Linux](linux.md), which has the same screens and rules.
 
 ## Installing
 
