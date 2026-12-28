@@ -40,7 +40,7 @@ The app saves the settings when you press **Start worker**. A number outside its
 | Concurrent tasks | 1 |
 | Shared memory | 512 MB. The server sends tasks while their memory limits add up to no more than this |
 
-The app checks the rules every 10 seconds, and when the battery or the screen changes. It also pauses when Android reports severe heat. After heat it waits for 3 °C less, and after a low battery for 5% more, so it does not start and stop at the edge of a limit.
+The app checks the rules every 10 seconds, and at once when the charger or the screen changes. It also pauses when Android reports severe heat. After heat it waits for 3 °C less, and after a low battery for 5% more, so it does not start and stop at the edge of a limit.
 
 ## What a pause does
 

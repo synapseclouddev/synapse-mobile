@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -26,7 +27,21 @@ class AgentService : Service() {
     private val check = Runnable { check() }
 
     private val changes = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = check()
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != Intent.ACTION_BATTERY_CHANGED) {
+                check()
+
+                return
+            }
+
+            val source = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+            val due = SystemClock.elapsedRealtime() - checked >= CHECK_MS
+
+            if (source != plugged || due) {
+                plugged = source
+                check()
+            }
+        }
     }
 
     private lateinit var sensors: Sensors
@@ -34,6 +49,9 @@ class AgentService : Service() {
     private lateinit var rules: Rules
 
     private var started = false
+    private var checked = 0L
+    private var plugged = 0
+    private var shown = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -127,6 +145,8 @@ class AgentService : Service() {
             return
         }
 
+        checked = SystemClock.elapsedRealtime()
+
         val status = Agent.read()
 
         if (status.revoked || status.replaced) {
@@ -159,7 +179,12 @@ class AgentService : Service() {
             wakeLater()
         }
 
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification())
+        val text = describe(this)
+
+        if (text != shown) {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION, notification(text))
+        }
+
         handler.removeCallbacks(check)
         handler.postDelayed(check, CHECK_MS)
     }
@@ -207,15 +232,20 @@ class AgentService : Service() {
     )
 
     private fun foreground() {
+        val notification = notification(describe(this))
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            startForeground(NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
-            startForeground(NOTIFICATION, notification())
+            startForeground(NOTIFICATION, notification)
         }
     }
 
-    private fun notification(): Notification =
-        builder(getString(R.string.app_name), describe(this)).setOngoing(true).setOnlyAlertOnce(true).build()
+    private fun notification(text: String): Notification {
+        shown = text
+
+        return builder(getString(R.string.app_name), text).setOngoing(true).setOnlyAlertOnce(true).build()
+    }
 
     private fun builder(title: String, text: String): Notification.Builder {
         val open = PendingIntent.getActivity(
