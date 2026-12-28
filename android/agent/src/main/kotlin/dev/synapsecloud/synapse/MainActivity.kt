@@ -65,6 +65,8 @@ class MainActivity : Activity() {
             startActivity(Intent(this, LicensesActivity::class.java))
         }
 
+        findViewById<View>(R.id.reports).visibility = if (Reports.enabled) View.VISIBLE else View.GONE
+
         val tabs = findViewById<RadioGroup>(R.id.tabs)
 
         tabs.setOnCheckedChangeListener { _, tab -> open(tab) }

@@ -6,7 +6,9 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import dev.synapsecloud.synapse.Reason
+import dev.synapsecloud.synapse.Reports
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.net.URL
 import java.security.MessageDigest
@@ -94,6 +96,10 @@ object Debian {
 
         result.exceptionOrNull()?.let {
             Log.w(TAG, "Debian was not installed", it)
+
+            if (it !is IOException) {
+                Reports.send(it)
+            }
         }
 
         synchronized(this) {

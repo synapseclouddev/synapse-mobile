@@ -29,7 +29,7 @@ Synapse (`android/app`) is the app for Google Play. It runs only WebAssembly. [S
 
 | Form | Notes for this app |
 |---|---|
-| Privacy policy | Required. It names what the phone sends to the server that the user chose |
+| Privacy policy | Required. It names what the phone sends to the server that the user chose, and the [crash reports](../README.md#crash-reports) that go to Sentry |
 | App access | Reviewers need a server address and a join token of a demonstration cluster that stays online |
 | Ads | None |
 | Content rating | Questionnaire |
@@ -39,9 +39,12 @@ Synapse (`android/app`) is the app for Google Play. It runs only WebAssembly. [S
 
 ### Data safety
 
-The app sends data to the server its user enters: the name of the phone (its model by default), a public key, the system, processor count and shared memory, the use of processor and memory, whether it runs on battery, and the output of tasks. It has no analytics and no advertising. Declare:
+The app sends data to the server its user enters: the name of the phone (its model by default), a public key, the system, processor count and shared memory, the use of processor and memory, whether it runs on battery, and the output of tasks. It has no analytics and no advertising.
+
+A release also sends [crash reports](../README.md#crash-reports) to Sentry, in the United States: the type and the place of the error, the version of the app and of Android, and the model of the phone. They have no commands, output, logs, tokens, addresses, names of files or identifiers of the user. The user cannot turn them off in the app. Declare:
 
 
+- Crash logs, under **App info and performance**: collected, for app functionality, not optional, encrypted in transit, and processed by Sentry on behalf of the developer.
 - Whether what goes to the server counts as collection, because the server belongs to the user or to an organization the user joined. Decide with the definitions in the form.
 - Encryption in transit. The app accepts `http://` servers, so the answer "all data is encrypted" is false until Synapse requires `https://`.
 - How a user asks for deletion.

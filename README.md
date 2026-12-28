@@ -29,6 +29,21 @@ Every version is in the [releases](https://github.com/synapseclouddev/synapse-mo
 
 The agent comes from the `synapse` repository, pinned to a release tag in `Cargo.toml`. To take a newer agent, change the tag and run `cargo update -p synapse-agent`.
 
+## Crash reports
+
+The apps of the official releases send a report to [Sentry](https://sentry.io) when they crash, stop responding or fail to install Debian. Builds of pull requests and your own builds send nothing.
+
+| In a report | Never in a report |
+|---|---|
+| Type of the error and the place in the code of each thread | Text of the error, which could quote data |
+| Name and version of the app | Commands, their output, logs and names of files |
+| Version of Android, maker, model and processor type of the phone | Server address, join token, node key and name of the device |
+| Time of the error and random numbers of the report | Identifiers of the user, the phone or the installation |
+
+There are no usage statistics, sessions or performance data. As with every request, Sentry sees the IP address that a report comes from. The app does not put it in the report.
+
+`Reports.kt` in `android/agent` removes everything else before a report leaves the phone, and `ReportsTest.kt` checks it. The workflow passes the address of the Sentry project in `SENTRY_DSN` only when it builds a release.
+
 ## License
 
 [Apache License 2.0](LICENSE). Synapse Linux also ships proot and talloc, which have [their own licences](docs/linux.md#licences).

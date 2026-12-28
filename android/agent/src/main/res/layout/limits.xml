@@ -215,5 +215,11 @@
             android:background="@drawable/button_secondary"
             android:text="@string/licenses"
             android:textColor="@color/text" />
+
+        <TextView
+            android:id="@+id/reports"
+            style="@style/Text"
+            android:layout_marginTop="16dp"
+            android:text="@string/reports" />
     </LinearLayout>
 </ScrollView>

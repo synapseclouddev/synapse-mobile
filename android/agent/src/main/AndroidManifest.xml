@@ -39,5 +39,9 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Runs compute tasks of a cluster that the user joined, under battery, temperature and network rules" />
         </service>
+
+        <meta-data
+            android:name="io.sentry.auto-init"
+            android:value="false" />
     </application>
 </manifest>

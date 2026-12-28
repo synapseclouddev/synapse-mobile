@@ -83,5 +83,6 @@
     <string name="reason_hours">outside the working hours</string>
     <string name="reason_linux">downloading Debian</string>
     <string name="reason_linux_failed">Debian could not be downloaded, trying again</string>
+    <string name="reports">If the app crashes, it tells its developers where in the code, with the version of the app and the model of the phone. The report has no commands, output, addresses, tokens or names of files.</string>
     <string name="licenses">Open-source licences</string>
 </resources>

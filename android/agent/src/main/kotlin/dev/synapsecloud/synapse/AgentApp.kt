@@ -4,6 +4,11 @@ import android.app.Application
 
 /** What differs between the apps. As it is here, an app runs only WebAssembly. */
 open class AgentApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Reports.start(this)
+    }
+
     /** The program that takes the place of `sh`, or nothing to refuse commands. */
     open fun shell(): Array<String> = emptyArray()
 

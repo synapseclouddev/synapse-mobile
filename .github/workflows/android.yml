@@ -109,6 +109,8 @@ jobs:
 
       - name: App
         working-directory: android
+        env:
+          SENTRY_DSN: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'synapseclouddev/synapse-mobile' && 'https://0c6b604d94880ffd3cf0dc823141916d@o4512676958371840.ingest.us.sentry.io/4512676965187584' || '' }}
         run: |
           gradle --no-daemon test lintRelease assembleRelease :app:bundleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Synapse-Android.apk"
