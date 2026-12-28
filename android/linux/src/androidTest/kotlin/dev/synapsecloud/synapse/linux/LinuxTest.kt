@@ -2,6 +2,7 @@ package dev.synapsecloud.synapse.linux
 
 import android.content.Context
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
+import android.os.Process
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -113,27 +114,32 @@ class LinuxTest {
     }
 
     @Test
-    fun theEndOfTheClientEndsEveryProcess() {
-        val process = start("(setsid sleep 987 &); sh -c 'sleep 987 & sleep 987'")
+    fun theEndOfACommandEndsEveryProcess() {
+        val line = "(setsid sleep 987 &); sh -c 'sleep 987 & sleep 987'"
+        val process = launch(listOf("/system/bin/sh", "-c", "echo $$; exec \"$@\"", "sh") + command(line))
 
         try {
+            val number = process.inputStream.bufferedReader().readLine().toInt()
+
             until("the processes", seconds = 60) { sleeping() == 3 }
-            process.destroyForcibly()
+            Process.killProcess(number)
             until("the end", seconds = 20) { sleeping() == 0 }
         } finally {
             process.destroyForcibly()
         }
     }
 
-    private fun start(line: String, variables: Map<String, String> = emptyMap()): Process =
-        ProcessBuilder(Debian.shell(context).toList() + listOf("-c", line))
+    private fun command(line: String) = Debian.shell(context).toList() + listOf("-c", line)
+
+    private fun launch(command: List<String>, variables: Map<String, String> = emptyMap()): java.lang.Process =
+        ProcessBuilder(command)
             .directory(work)
             .redirectErrorStream(true)
             .apply { environment().putAll(variables) }
             .start()
 
     private fun run(line: String, variables: Map<String, String> = emptyMap()): Pair<Int, String> {
-        val process = start(line, variables)
+        val process = launch(command(line), variables)
         val text = process.inputStream.bufferedReader().readText()
 
         return process.waitFor() to text
