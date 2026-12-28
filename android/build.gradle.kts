@@ -6,6 +6,7 @@ import org.gradle.maven.MavenPomArtifact
 
 plugins {
     id("com.android.application") version "9.5.3" apply false
+    id("com.android.library") version "9.5.3" apply false
 }
 
 val release = Regex("""(?m)^version = "((\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?)"""")
@@ -70,7 +71,10 @@ fun Project.libraries(classpath: Configuration): List<List<String>> {
         }
 
     val files = classpath.incoming
-        .artifactView { attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar") }
+        .artifactView {
+            attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+            componentFilter { it is ModuleComponentIdentifier }
+        }
         .artifacts
         .associate { it.id.componentIdentifier to it.file.path }
 
@@ -80,20 +84,19 @@ fun Project.libraries(classpath: Configuration): List<List<String>> {
 }
 
 val apps = mapOf(
-    ":app" to mapOf("store" to listOf("synapse-mobile"), "full" to listOf("synapse-mobile", "synapse-linux")),
-    ":linux" to mapOf("" to listOf("synapse-linux")),
+    ":app" to listOf("synapse-mobile"),
+    ":linux" to listOf("synapse-mobile", "synapse-linux"),
 )
 
 subprojects {
     val project = this
-    val editions = apps.getValue(path)
 
     pluginManager.withPlugin("com.android.application") {
         val components = extensions.getByType(ApplicationAndroidComponentsExtension::class.java)
 
         components.onVariants { variant ->
             val notices = tasks.register<Notices>("${variant.name}Notices") {
-                crates.set(editions.getValue(variant.flavorName.orEmpty()))
+                crates.set(apps.getValue(project.path))
                 libraries.set(provider { project.libraries(variant.runtimeConfiguration) })
                 script.set(rootProject.file("notices/notices.py"))
                 outputs.upToDateWhen { false }

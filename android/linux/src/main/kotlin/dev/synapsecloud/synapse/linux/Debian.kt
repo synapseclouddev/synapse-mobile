@@ -5,15 +5,17 @@ import android.net.ConnectivityManager
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
-import dev.synapsecloud.synapse.ILinux
+import dev.synapsecloud.synapse.Reason
+import dev.synapsecloud.synapse.Reports
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import kotlin.concurrent.thread
 
-/** Debian for the commands of the cluster. They run through proot with the rights of this app, which holds no key. */
+/** Debian for the commands of the cluster. They run through proot, with the rights of this app. */
 object Debian {
     private const val TAG = "Debian"
     private const val RETRY_MS = 60_000L
@@ -39,17 +41,18 @@ object Debian {
     private var tried: Long? = null
     private var failed = false
 
-    /** The program that runs `/bin/sh` in Debian, on the folder it starts in. */
-    fun program(context: Context): Array<String> {
+    /** The program that takes the place of `sh`, on the folder it starts in. `-c` and the command follow it. */
+    fun shell(context: Context): Array<String> {
         val libraries = File(context.applicationInfo.nativeLibraryDir)
+        val launcher = arrayOf(libraries.resolve("libsynapse_linux.so").path, System.getenv("PATH").orEmpty())
 
-        return arrayOf(
-            libraries.resolve("libproot.so").path, "--kill-on-exit", "--link2symlink", "-0",
-            "-r", root(context).path, "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", ".:/work", "-w", "/work",
+        return launcher + variables(context) + arrayOf(
+            "--", libraries.resolve("libproot.so").path, "--kill-on-exit", "--link2symlink", "-0",
+            "-r", root(context).path, "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", ".:/work", "-w", "/work", "/bin/sh",
         )
     }
 
-    fun variables(context: Context): Array<String> {
+    private fun variables(context: Context): Array<String> {
         val libraries = File(context.applicationInfo.nativeLibraryDir)
         val temporary = context.cacheDir.resolve("proot").apply { mkdirs() }
 
@@ -63,24 +66,16 @@ object Debian {
         )
     }
 
-    fun ready(context: Context) = root(context).exists()
-
-    /** A state of [ILinux], or nothing before the first request. */
+    /**
+     * Why commands have to wait, or nothing when they can run. Downloads Debian once, and tries again a minute after a
+     * failure. Keeps its name servers those of the phone.
+     */
     @Synchronized
-    fun state(context: Context): Int? = when {
-        ready(context) -> ILinux.READY
-        working -> ILinux.PREPARING
-        failed -> ILinux.FAILED
-        else -> null
-    }
-
-    /** Downloads Debian once, and tries again a minute after a failure. Keeps its name servers those of the phone. */
-    @Synchronized
-    fun prepare(context: Context): Int {
-        if (ready(context)) {
+    fun prepare(context: Context): Reason? {
+        if (root(context).exists()) {
             network(context)
 
-            return ILinux.READY
+            return null
         }
 
         if (!working && tried?.let { SystemClock.elapsedRealtime() - it < RETRY_MS } != true) {
@@ -88,7 +83,7 @@ object Debian {
             thread(name = "debian") { attempt(context) }
         }
 
-        return if (failed) ILinux.FAILED else ILinux.PREPARING
+        return if (failed) Reason.LINUX_FAILED else Reason.LINUX
     }
 
     fun licenses(context: Context): String = listOf("NOTICE", "GPL-3.0", "LGPL-3.0", "GPL-2.0")
@@ -99,7 +94,13 @@ object Debian {
     private fun attempt(context: Context) {
         val result = runCatching { install(context) }
 
-        result.exceptionOrNull()?.let { Log.w(TAG, "Debian was not installed", it) }
+        result.exceptionOrNull()?.let {
+            Log.w(TAG, "Debian was not installed", it)
+
+            if (it !is IOException) {
+                Reports.send(it)
+            }
+        }
 
         synchronized(this) {
             working = false

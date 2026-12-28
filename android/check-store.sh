@@ -16,7 +16,7 @@ for file in "$@"; do
   grep -aq "dev.synapsecloud.synapse" "$content"
 
   if LC_ALL=C grep -aqE "synapse\.permission\.RUN|synapse\.linux|ILinux" "$content"; then
-    echo "$file can connect to Synapse Linux" >&2
+    echo "$file knows Synapse Linux" >&2
     exit 1
   fi
 

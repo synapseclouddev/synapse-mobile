@@ -2279,9 +2279,6 @@ name = "synapse-linux"
 version = "0.14.1"
 dependencies = [
  "anyhow",
- "jni",
- "serde",
- "serde_json",
 ]
 
 [[package]]

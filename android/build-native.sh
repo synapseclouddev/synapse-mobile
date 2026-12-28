@@ -21,13 +21,12 @@ build() {
     cargo build --release --locked --manifest-path "$root/Cargo.toml" -p synapse-mobile -p synapse-linux --target "$triple"
 
   local built="$target/$triple/release"
-  local app="$root/android/app/src"
+  local agent="$root/android/agent/src/main/jniLibs/$abi"
   local linux="$root/android/linux/src/main/jniLibs/$abi"
 
-  install -d "$app/main/jniLibs/$abi" "$app/full/jniLibs/$abi" "$linux"
-  cp "$built/libsynapse_mobile.so" "$app/main/jniLibs/$abi/"
-  cp "$built/synapse-linux-client" "$app/full/jniLibs/$abi/libsynapse_linux_client.so"
-  cp "$built/libsynapse_linux.so" "$linux/"
+  install -d "$agent" "$linux"
+  cp "$built/libsynapse_mobile.so" "$agent/"
+  cp "$built/synapse-linux" "$linux/libsynapse_linux.so"
 }
 
 build aarch64-linux-android arm64-v8a

@@ -1,12 +1,12 @@
 # Google Play
 
-The `store` flavor is the one for Google Play. It runs only WebAssembly. The `full` flavor, which can hand shell commands to [Synapse Linux](linux.md), and Synapse Linux itself must never be uploaded to Play. `android/check-store.sh` stops the build when a file for shell commands, the permission or the connection gets into the store flavor. Both flavors have the application id `dev.synapsecloud.synapse`, so a phone has one or the other.
+Synapse (`android/app`) is the app for Google Play. It runs only WebAssembly. [Synapse Linux](linux.md) must never be uploaded to Play. `android/check-store.sh` stops the build when a file for shell commands or a link to Synapse Linux gets into Synapse.
 
 ## Ready in the repository
 
 | Requirement | State |
 |---|---|
-| Android App Bundle | `Synapse-Android-Play.aab`, built by `bundleStoreRelease` and attached to each release |
+| Android App Bundle | `Synapse-Android-Play.aab`, built by `:app:bundleRelease` and attached to each release |
 | Target API level | 36. Since August 31, 2026, Play [refuses](https://developer.android.com/google/play/requirements/target-sdk) new apps and updates below it |
 | 16 KB memory pages | `android/check-page-size.sh` checks the segments and the read-only relocations of each native library, as Android [describes](https://developer.android.com/guide/practices/page-sizes) |
 | 64-bit libraries | `arm64-v8a` and `x86_64` |
@@ -29,7 +29,7 @@ The `store` flavor is the one for Google Play. It runs only WebAssembly. The `fu
 
 | Form | Notes for this app |
 |---|---|
-| Privacy policy | Required. It names what the phone sends to the server that the user chose |
+| Privacy policy | Required. It names what the phone sends to the server that the user chose, and the [crash reports](../README.md#crash-reports) that go to Sentry |
 | App access | Reviewers need a server address and a join token of a demonstration cluster that stays online |
 | Ads | None |
 | Content rating | Questionnaire |
@@ -39,10 +39,14 @@ The `store` flavor is the one for Google Play. It runs only WebAssembly. The `fu
 
 ### Data safety
 
-The app sends data only to the server its user enters: the name of the phone (its model by default), a public key, the system, processor count and shared memory, the use of processor and memory, whether it runs on battery, and the output of tasks. It has no analytics and no advertising. Declare:
+The app sends data to the server its user enters: the name of the phone (its model by default), a public key, the system, processor count and shared memory, the use of processor and memory, whether it runs on battery, and the output of tasks. It has no analytics and no advertising.
 
-- Whether this counts as collection, because the server belongs to the user or to an organization the user joined. Decide with the definitions in the form.
-- Encryption in transit. The app accepts `http://` servers, so the answer "all data is encrypted" is false until the store flavor requires `https://`.
+A release also sends [crash reports](../README.md#crash-reports) to Sentry, in the United States: the type and the place of the error, the version of the app and of Android, and the model of the phone. They have no commands, output, logs, tokens, addresses, names of files or identifiers of the user. The user cannot turn them off in the app. Declare:
+
+
+- Crash logs, under **App info and performance**: collected, for app functionality, not optional, encrypted in transit, and processed by Sentry on behalf of the developer.
+- Whether what goes to the server counts as collection, because the server belongs to the user or to an organization the user joined. Decide with the definitions in the form.
+- Encryption in transit. The app accepts `http://` servers, so the answer "all data is encrypted" is false until Synapse requires `https://`.
 - How a user asks for deletion.
 
 ### Foreground service
@@ -53,7 +57,7 @@ The app declares the type `specialUse`. The [declaration](https://support.google
 
 ### Battery exemption
 
-The app asks for `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, whose use Play restricts. Check the current policy before the first submission. If it is refused, the store flavor has to open the battery settings instead of asking directly.
+The app asks for `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, whose use Play restricts. Check the current policy before the first submission. If it is refused, the app has to open the battery settings instead of asking directly.
 
 ### Code from outside the store
 

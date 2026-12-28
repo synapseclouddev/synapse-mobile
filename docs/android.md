@@ -1,12 +1,12 @@
 # Android agent
 
-An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under rules about battery, temperature and network that the owner of the phone sets. It works on 64-bit ARM phones and x86_64 emulators. To run shell commands too, add the companion app [Synapse Linux](linux.md).
+An app for Android 8 or newer that runs WebAssembly tasks of your cluster, under rules about battery, temperature and network that the owner of the phone sets. It works on 64-bit ARM phones and x86_64 emulators. To run shell commands too, use the other app, [Synapse Linux](linux.md), which has the same screens and rules.
 
 ## Installing
 
 The app is not in a store. Download `Synapse-Android.apk` from the [releases](https://github.com/synapseclouddev/synapse-mobile/releases) and open it on the phone. Android asks for permission to install from the browser or file manager.
 
-To update, uninstall the old version first. Each release is signed with a temporary [key](#signing-key), and Android refuses to install a new version over one with another key. If you have Synapse Linux, uninstall it too and install both files of the new release. The phone gets a new node key and you have to enter the settings again.
+To update, uninstall the old version first. Each release is signed with a temporary [key](#signing-key), and Android refuses to install a new version over one with another key. The phone gets a new node key and you have to enter the settings again.
 
 ## Joining
 
@@ -57,14 +57,16 @@ The app lets the phone sleep and wakes it every 15 minutes, or a little later, t
 
 ## One node for each phone
 
-The app gives the agent the Android id of the phone, which Android makes for this app alone, and the server sees only a hash of it. A phone that joins again takes the place of its old node. The id changes when the signing key of the app does, so a phone that installed a build with another key counts as a new device.
+The app gives the agent the Android id of the phone together with the name of the app, and the server sees only a hash of them. A phone that joins again takes the place of its old node. Synapse and Synapse Linux are two nodes, even on the same phone and in the same cluster.
+
+The id changes when the signing key of the app does, so a phone that installed a build with another key counts as a new device.
 
 - When the owner of the cluster revokes the phone, the worker stops, the app says **Removed from the cluster** and deletes the node key. **Start worker** joins as a new node.
-- When another worker of the same phone joins, this one stops and the app says **Replaced by another worker**.
+- When another worker of the same app on the same phone joins, this one stops and the app says **Replaced by another worker**.
 
 ## Differences from the agent on a computer
 
-- It runs no containers. It runs shell commands only through [Synapse Linux](linux.md).
+- It runs no containers. Synapse runs no shell commands. [Synapse Linux](linux.md) does.
 - It shares 512 MB by default, not the whole memory. A cluster that has only phones refuses a larger task when it is submitted, so lower `--memory-mb` in `synapse submit`.
 - Wasmtime runs with explicit bounds checks instead of signal handlers, which share the process with the Android runtime. Tasks are somewhat slower.
 - The node key and the settings are in the private storage of the app and are left out of backups.
@@ -80,21 +82,22 @@ To build on your own machine you need the Android SDK, NDK r27 or newer, JDK 17 
 export ANDROID_NDK_HOME=/path/to/ndk
 android/build-native.sh
 android/build-proot.sh
-cd android && gradle :app:assembleFullDebug :linux:assembleDebug
+cd android && gradle :app:assembleDebug :linux:assembleDebug
 ```
 
-### Flavors
+### Modules
 
-| Flavor | Application id | Use |
+| Module | Application id | Use |
 |---|---|---|
-| `full` | `dev.synapsecloud.synapse` | `Synapse-Android.apk`. It can connect to [Synapse Linux](linux.md) |
-| `store` | `dev.synapsecloud.synapse` | The bundle for [Google Play](play-store.md). It runs only WebAssembly |
+| `android/agent` | None | Library with the screens, the service, the rules and the native agent of both apps |
+| `android/app` | `dev.synapsecloud.synapse` | `Synapse-Android.apk`, and the bundle for [Google Play](play-store.md) |
+| `android/linux` | `dev.synapsecloud.synapse.linux` | `Synapse-Android-Linux.apk`. It is never for Google Play |
 
-`android/linux` is the companion, `dev.synapsecloud.synapse.linux`. It is never for Google Play.
+`AgentApp` has the few things in which the apps differ, and `LinuxApp` changes them.
 
 ### Signing key
 
-Create a key once and keep it safe. Whoever has it can sign updates of the app, and an app that Synapse Linux obeys.
+Create a key once and keep it safe. Whoever has it can sign updates of both apps.
 
 ```bash
 keytool -genkeypair -keystore synapse.keystore -alias synapse -keyalg RSA -keysize 4096 -validity 10000

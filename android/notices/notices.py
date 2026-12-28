@@ -148,14 +148,16 @@ def declared_licences(pom):
     return [name.text.strip() for name in names if name.text]
 
 
-def library_texts(artifact, licences):
-    texts = []
+def library_texts(name, artifact, licences):
+    texts = licence_files(VENDORED / name.split(":")[0])
 
     if artifact and zipfile.is_zipfile(artifact):
         with zipfile.ZipFile(artifact) as archive:
-            for name in sorted(archive.namelist()):
-                if name.startswith("META-INF/") and name.rsplit("/", 1)[-1].upper().startswith(NAMES):
-                    texts.append(archive.read(name).decode("utf-8", errors="replace").strip())
+            for entry in sorted(archive.namelist()):
+                title = entry.rsplit("/", 1)[-1].upper()
+
+                if entry.startswith("META-INF/") and (title.startswith(NAMES) or "THIRD_PARTY_NOTICES" in title):
+                    texts.append(archive.read(entry).decode("utf-8", errors="replace").strip())
 
     if licences and all(APACHE.search(licence) for licence in licences):
         texts.append(read(ROOT / "LICENSE"))
@@ -179,7 +181,7 @@ def main():
 
     for name, pom, artifact in arguments.library:
         licences = declared_licences(pom)
-        components.append((f"{name} ({', '.join(licences)})", library_texts(artifact, licences)))
+        components.append((f"{name} ({', '.join(licences)})", library_texts(name, artifact, licences)))
 
     missing = [title for title, texts in components if not texts]
 

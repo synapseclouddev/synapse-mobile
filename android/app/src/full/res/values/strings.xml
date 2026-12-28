@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="linux_absent_text">Tasks cannot access the network, your files or a shell. To run shell commands too, install Synapse Linux.</string>
-    <string name="linux_foreign">Synapse Linux is of another release</string>
-    <string name="linux_foreign_text">It cannot run commands. Uninstall both apps, then install the two files of one release.</string>
-    <string name="linux_ready">Commands run in Synapse Linux</string>
-    <string name="linux_ready_text">It is a separate app and does not hold the key of this phone. Commands can use the network, so let only people you trust send work.</string>
-</resources>

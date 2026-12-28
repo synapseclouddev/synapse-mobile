@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "synapse-mobile"
-include(":app", ":linux")
+include(":agent", ":app", ":linux")

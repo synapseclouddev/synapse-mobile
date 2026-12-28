@@ -5,7 +5,7 @@ plugins {
 val keystore = providers.environmentVariable("ANDROID_KEYSTORE")
 
 android {
-    namespace = "dev.synapsecloud.synapse"
+    namespace = "dev.synapsecloud.synapse.app"
     compileSdk = 36
 
     defaultConfig {
@@ -17,29 +17,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    flavorDimensions += "edition"
-
-    productFlavors {
-        create("store") {
-            dimension = "edition"
-        }
-
-        create("full") {
-            dimension = "edition"
-        }
-    }
-
-    buildFeatures {
-        aidl = true
-    }
-
     sourceSets {
-        named("main") {
-            kotlin.directories.add("../notices/kotlin")
-        }
-
-        named("full") {
-            aidl.directories.add("../aidl")
+        named("androidTest") {
+            kotlin.directories.add("../tests/kotlin")
         }
     }
 
@@ -76,7 +56,7 @@ android {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
+    implementation(project(":agent"))
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

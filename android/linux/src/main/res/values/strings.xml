@@ -1,14 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Synapse Linux</string>
-    <string name="permission">Run commands in Synapse Linux</string>
-    <string name="permission_text">Only Synapse, signed with the same key, can have it.</string>
-    <string name="purpose">Runs the shell commands of your cluster in Debian, for the app Synapse on this phone. Join the cluster and set the rules there.</string>
-    <string name="state_waiting">Synapse has not asked for Debian yet. It downloads about 30 MB when the worker starts.</string>
-    <string name="state_preparing">Downloading Debian.</string>
-    <string name="state_failed">Debian could not be downloaded. Synapse tries again after a minute.</string>
-    <string name="state_ready">Ready to run commands.</string>
-    <string name="trust">Let only people you trust send work</string>
-    <string name="trust_text">Commands use the network of this phone, its processor and its storage. They cannot read the node key, the join token, your files or other apps. Android keeps those apart.</string>
-    <string name="licenses">Open-source licences</string>
+    <string name="default_name">%1$s Linux</string>
+    <string name="isolation">Commands run in Debian on this phone</string>
+    <string name="isolation_text">Let only people you trust send work. Commands use the network, the processor and the storage. Debian does not show them the node key and the join token, but they run with the rights of this app, so a command made for that can read both. Android keeps them away from your files and other apps.</string>
 </resources>
