@@ -2276,14 +2276,14 @@ dependencies = [
 
 [[package]]
 name = "synapse-linux"
-version = "0.14.1"
+version = "0.15.0"
 dependencies = [
  "anyhow",
 ]
 
 [[package]]
 name = "synapse-mobile"
-version = "0.14.1"
+version = "0.15.0"
 dependencies = [
  "jni",
  "serde_json",
