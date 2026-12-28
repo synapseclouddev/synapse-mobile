@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.15.0 — 2026-12-28
+
+### Breaking Changes
+- **android:** make Synapse Linux an app of its own and report crashes (#25)
+
+### Bug Fixes
+- **android:** list the libraries and open each licence on tap (#22) (#23)
+
+### Performance
+- **android:** update the notification only when its text changes (#28) (#32)
+- **android:** ship only arm64 in the APKs of a release (#27) (#31)
+- **android:** build smaller native libraries (#26) (#30)
+
+### Docs
+- add a quick start and troubleshooting to the README (#20) (#21)
+
+### CI
+- **android:** cache the Rust dependencies for pull requests (#29) (#33)
+
+### Chores
+- **platform:** restore platform.toml (#12) (#19)
+
 ## v0.14.1 — 2026-12-27
 
 ### Bug Fixes
