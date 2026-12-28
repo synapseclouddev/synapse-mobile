@@ -9,7 +9,7 @@ Synapse (`android/app`) is the app for Google Play. It runs only WebAssembly. [S
 | Android App Bundle | `Synapse-Android-Play.aab`, built by `:app:bundleRelease` and attached to each release |
 | Target API level | 36. Since August 31, 2026, Play [refuses](https://developer.android.com/google/play/requirements/target-sdk) new apps and updates below it |
 | 16 KB memory pages | `android/check-page-size.sh` checks the segments and the read-only relocations of each native library, as Android [describes](https://developer.android.com/guide/practices/page-sizes) |
-| 64-bit libraries | `arm64-v8a` and `x86_64` |
+| 64-bit libraries | `arm64-v8a` and `x86_64` in the bundle. Play delivers only the one that a device needs |
 
 ## Needed first
 
